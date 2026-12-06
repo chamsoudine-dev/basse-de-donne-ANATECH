@@ -155,7 +155,8 @@ class IntegrityReport {
 /// Change produced by a local write, before it is persisted to the log.
 class _PendingChange {
   _PendingChange(this.table, this.recordId, this.op, this.before, this.after,
-      this.baseHlc, this.hlc);
+      this.baseHlc, this.hlc, this.flags);
+  final String? flags;
   final String table;
   final String recordId;
   final String op;
@@ -1277,11 +1278,16 @@ class AnatechDatabase {
       String baseHlc, Hlc hlc) {
     if (!def.syncEnabled || _suppressTracking) return;
     if (!changeTrackingEnabled) return;
-    _pendingChanges.add(
-        _PendingChange(def.name, id, op, before, after, baseHlc, hlc));
+    _pendingChanges.add(_PendingChange(
+        def.name, id, op, before, after, baseHlc, hlc, nextChangeFlags));
   }
 
   bool _suppressTracking = false;
+
+  /// Flags attached to changes recorded while set (sync conflict
+  /// resolutions). Internal to the sync engine.
+  @internal
+  String? nextChangeFlags;
 
   /// Runs [action] without recording changes (used when applying remote
   /// changes, which are logged with their original identity instead).
@@ -1314,7 +1320,7 @@ class AnatechDatabase {
           c.before == null ? null : jsonEncode(c.before),
           c.after == null ? null : jsonEncode(c.after),
           c.baseHlc,
-          null,
+          c.flags,
           null,
         ]);
       }

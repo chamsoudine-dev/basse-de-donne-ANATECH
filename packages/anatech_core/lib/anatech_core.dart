@@ -35,5 +35,6 @@ export 'src/io/import_engine.dart';
 export 'src/io/export_engine.dart';
 export 'src/backup/pack_io.dart' show PackKind, detectPackKind;
 export 'src/sync/hlc.dart';
+export 'src/sync/sync_engine.dart';
 export 'src/util/ids.dart';
 export 'src/util/identifiers.dart' show Identifiers;
