@@ -389,5 +389,6 @@
   "verifyFiles": "Vérifier les fichiers",
   "verifying": "Vérification…",
   "viewData": "Voir les données",
-  "withoutMedia": "sans fichiers"
+  "withoutMedia": "sans fichiers",
+  "thirdPartyLicenses": "Licences des composants tiers"
 }

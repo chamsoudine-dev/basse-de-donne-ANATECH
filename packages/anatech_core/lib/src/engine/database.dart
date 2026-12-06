@@ -38,6 +38,19 @@ class SqliteFiles {
 
   static String keyLiteral(String key) => "'${key.replaceAll("'", "''")}'";
 
+  static bool? _cipherOk;
+
+  /// Refuses to apply a key when the linked SQLite cannot encrypt: a plain
+  /// SQLite ignores `PRAGMA key` and would write the data in clear.
+  static void requireCipher() {
+    if (_cipherOk ??= cipherLibraryVersion() != null) return;
+    throw AnatechException(
+      AnatechErrorCode.invalidState,
+      'Encryption is unavailable: the SQLite library is not SQLite3 Multiple Ciphers. '
+      'Add "hooks: user_defines: sqlite3: source: sqlite3mc" to the application pubspec.',
+    );
+  }
+
   /// Opens [path] and applies [key] (if any). Verifies the key immediately.
   static sql.Database open(
     String path, {
@@ -55,6 +68,7 @@ class SqliteFiles {
     try {
       db.execute(cipherPragmas);
       if (key != null && key.isNotEmpty) {
+        requireCipher();
         db.execute('PRAGMA key = ${keyLiteral(key)};');
       }
       db.select('SELECT count(*) FROM sqlite_schema');

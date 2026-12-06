@@ -10,6 +10,7 @@ import 'helpers.dart';
 void main() {
   test('cipher library is the encryption-capable build (no silent fallback)', () {
     expect(SqliteFiles.cipherLibraryVersion(), contains('SQLite3 Multiple Ciphers'));
+    expect(SqliteFiles.requireCipher, returnsNormally);
   });
 
   group('Container lifecycle', () {

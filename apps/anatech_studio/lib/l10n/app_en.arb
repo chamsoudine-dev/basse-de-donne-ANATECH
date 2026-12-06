@@ -773,5 +773,6 @@
   "verifyFiles": "Verify files",
   "verifying": "Verifying…",
   "viewData": "View data",
-  "withoutMedia": "without files"
+  "withoutMedia": "without files",
+  "thirdPartyLicenses": "Third-party licenses"
 }

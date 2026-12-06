@@ -287,6 +287,7 @@ class AfdbContainer {
   /// The container is closed afterwards: reopen it with the new key.
   void changeEncryptionKey(String? currentKey, String? newKey) {
     final target = (newKey == null || newKey.isEmpty) ? null : newKey;
+    if (target != null) SqliteFiles.requireCipher();
     final tmpDir = Directory(dir('tmp'))..createSync(recursive: true);
     final snap = p.join(tmpDir.path, 'rekey-${newRandomId()}.db');
     db.checkpoint();

@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.africadigitalfactory" "\0"
-            VALUE "FileDescription", "anatech_studio" "\0"
+            VALUE "CompanyName", "AFRICA DIGITAL FACTORY" "\0"
+            VALUE "FileDescription", "ANATECH Studio" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "anatech_studio" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.africadigitalfactory. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 AFRICA DIGITAL FACTORY. All rights reserved." "\0"
             VALUE "OriginalFilename", "anatech_studio.exe" "\0"
-            VALUE "ProductName", "anatech_studio" "\0"
+            VALUE "ProductName", "ANATECH Studio" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

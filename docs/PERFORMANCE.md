@@ -55,6 +55,15 @@ décimal, entier, booléen, date), 100 000 lignes + 500.
 Tailles : base 29,8 Mo ; CSV 16,3 Mo ; XLSX 8,0 Mo ; sauvegarde 59,8 Mo ; sauvegarde
 chiffrée 82,9 Mo (le coffre chiffré ne compresse pas). Lignes restaurées : 100 500 / 100 500.
 
+## Contrôle croisé : runner GitHub Actions (50 000 lignes)
+
+Mesure de la CI (run 47710443774, `ubuntu-latest`, 4 CPU, même code) : insertion 12 215
+lignes/s ; lecture par id 50 290/s ; parcours 101 858 lignes/s ; export CSV 72 487 lignes/s ;
+export XLSX 23 562 lignes/s ; import CSV 13 278 lignes/s ; import XLSX 8 194 lignes/s ;
+sauvegarde 3,28 s ; vérification 0,84 s ; restauration 0,94 s ; sauvegarde chiffrée 7,88 s ;
+application d'un paquet de synchro 14 906 modifications/s ; contrôle d'intégrité 69 ms.
+Ordres de grandeur cohérents avec la machine de développement.
+
 ## Améliorations apportées grâce à ces mesures
 
 | Problème mesuré | Cause | Correction | Avant → après |

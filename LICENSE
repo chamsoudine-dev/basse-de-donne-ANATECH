@@ -1,0 +1,28 @@
+Copyright (c) 2026 AFRICA DIGITAL FACTORY. Tous droits réservés / All rights reserved.
+
+ANATECH DATABASE (ANATECH CORE, ANATECH SDK, ANATECH STUDIO, ANATECH SYNC)
+
+STATUT PROVISOIRE — DÉCISION EN ATTENTE DE L'ÉDITEUR
+
+Le code source de ce dépôt est rendu visible publiquement, mais aucune licence open
+source n'est accordée à ce jour. Sauf accord écrit d'AFRICA DIGITAL FACTORY, il est
+interdit de copier, modifier, redistribuer ou vendre ce code ou des binaires qui en sont
+issus, en tout ou partie. La consultation et l'évaluation du code sont autorisées.
+
+L'utilisation des binaires officiels est régie par le contrat de licence utilisateur
+final (docs/legal/CLUF.md, brouillon à valider par un juriste) et par les éditions
+décrites dans docs/LICENSING.md.
+
+Le choix définitif de la licence du code source (propriétaire, open source pour certains
+composants, double licence…) est une décision commerciale et juridique de l'éditeur.
+
+Les composants tiers inclus restent soumis à leurs propres licences :
+voir THIRD_PARTY_NOTICES.md.
+
+---
+
+PROVISIONAL STATUS — PUBLISHER DECISION PENDING. The source code is publicly visible but
+no open-source license is granted. Copying, modifying, redistributing or selling this code
+or binaries built from it requires written permission from AFRICA DIGITAL FACTORY.
+Viewing and evaluating the code is permitted. Third-party components remain under their
+own licenses (THIRD_PARTY_NOTICES.md).

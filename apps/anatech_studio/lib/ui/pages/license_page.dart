@@ -107,6 +107,14 @@ class _LicensePageViewState extends State<LicensePageView> {
                         },
                         child: Text(l.removeLicense),
                       ),
+                    TextButton(
+                      onPressed: () => showLicensePage(
+                        context: context,
+                        applicationName: 'ANATECH Studio',
+                        applicationLegalese: '© 2026 AFRICA DIGITAL FACTORY',
+                      ),
+                      child: Text(l.thirdPartyLicenses),
+                    ),
                   ],
                 ),
               ],

@@ -1305,4 +1305,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get withoutMedia => 'without files';
+
+  @override
+  String get thirdPartyLicenses => 'Third-party licenses';
 }

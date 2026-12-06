@@ -159,6 +159,7 @@ const _chunk = 1 << 20;
 class VaultPackWriter implements PackWriter {
   VaultPackWriter(String path, String password) {
     if (password.isEmpty) invalidArg('Password must not be empty');
+    SqliteFiles.requireCipher();
     _db = sql.sqlite3.open(path);
     _db.execute(SqliteFiles.cipherPragmas);
     _db.execute('PRAGMA key = ${SqliteFiles.keyLiteral(password)}');

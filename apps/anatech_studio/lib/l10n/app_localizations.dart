@@ -2426,6 +2426,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'without files'**
   String get withoutMedia;
+
+  /// No description provided for @thirdPartyLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party licenses'**
+  String get thirdPartyLicenses;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
