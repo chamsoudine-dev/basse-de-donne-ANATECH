@@ -23,7 +23,7 @@ flutter pub get                                       # à la racine
 dart format --line-length 100 packages examples      # (page_width 100 dans analysis_options)
 dart analyze --fatal-infos packages/anatech_core packages/anatech_sdk examples
 (cd apps/anatech_studio && flutter analyze)
-(cd packages/anatech_core && dart test)               # 85 tests
+(cd packages/anatech_core && dart test)               # 87 tests
 (cd packages/anatech_sdk && dart test)                # 8 tests
 (cd examples && dart test)                            # 3 tests
 (cd apps/anatech_studio && flutter test)              # 7 tests

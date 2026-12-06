@@ -40,6 +40,9 @@ Première version complète, candidate à la 1.0 après essais sur appareils ré
 * Clé de chiffrement appliquée sans vérifier que SQLite sait chiffrer : désormais refusée
   (`invalidState`) au lieu d'écrire en clair.
 * Signature Android : clé de l'éditeur via `key.properties` non versionné.
+* Identifiants UUIDv7 non monotones dans une même milliseconde : l'ordre d'insertion
+  n'était pas garanti (révélé par la CI Windows). Générateur monotone (RFC 9562, compteur
+  12 bits) ; tests de régression.
 
 ### Limites connues
 Voir README (« État réel ») et docs/RISK_REGISTER.md.

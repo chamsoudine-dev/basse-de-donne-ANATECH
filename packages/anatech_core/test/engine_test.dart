@@ -65,6 +65,29 @@ void main() {
         throwsCode(AnatechErrorCode.invalidArgument),
       );
     });
+
+    test('record ids are valid UUIDv7, unique and strictly increasing (same millisecond)', () {
+      final ids = [for (var i = 0; i < 20000; i++) newId()];
+      final re = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
+      expect(ids.every(re.hasMatch), isTrue);
+      for (var i = 1; i < ids.length; i++) {
+        expect(ids[i].compareTo(ids[i - 1]), greaterThan(0), reason: '${ids[i - 1]} ${ids[i]}');
+      }
+      final ms = int.parse(ids.first.replaceAll('-', '').substring(0, 12), radix: 16);
+      expect((ms - DateTime.now().millisecondsSinceEpoch).abs(), lessThan(60000));
+    });
+
+    test('rows inserted in the same millisecond keep insertion order', () {
+      final db = newContainer().db;
+      db.createTable(TableDef('t', columns: const [ColumnDef('n', FieldType.integer)]));
+      db.transaction(() {
+        for (var i = 0; i < 500; i++) {
+          db.insert('t', {'n': i});
+        }
+      });
+      final got = [for (final r in db.query('t', const Query(limit: 500)).records) r['n']];
+      expect(got, [for (var i = 0; i < 500; i++) i]);
+    });
   });
 
   group('AnatechDatabase CRUD', () {

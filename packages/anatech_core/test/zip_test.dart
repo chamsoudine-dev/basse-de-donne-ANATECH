@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -38,7 +39,9 @@ void main() {
       w.close();
       expect(sha, sha256.convert(data).toString());
 
-      final arc = ZipDecoder().decodeStream(InputFileStream(out));
+      final input = InputFileStream(out);
+      addTearDown(input.closeSync); // Windows cannot delete an open file
+      final arc = ZipDecoder().decodeStream(input);
       expect(arc.files.map((f) => f.name), ['dir/big.bin', 'é/texte.txt', 'stored.bin', 'empty']);
       expect(arc.findFile('dir/big.bin')!.readBytes(), data);
       expect(String.fromCharCodes(arc.findFile('é/texte.txt')!.readBytes()!), isNot(isEmpty));
@@ -55,7 +58,7 @@ void main() {
         out,
       ]);
       expect(py.exitCode, 0, reason: '${py.stderr}');
-      final lines = (py.stdout as String).trim().split('\n');
+      final lines = const LineSplitter().convert((py.stdout as String).trim());
       expect(lines[0], sha);
       expect(lines[1], 'Bonjour Ouagadougou');
     });
@@ -69,7 +72,9 @@ void main() {
       w.addBytes('f$i', [i & 0xff], compress: false);
     }
     w.close();
-    final arc = ZipDecoder().decodeStream(InputFileStream(out));
+    final input = InputFileStream(out);
+    addTearDown(input.closeSync);
+    final arc = ZipDecoder().decodeStream(input);
     expect(arc.files.length, 70000);
     expect(arc.findFile('f69999')!.readBytes(), [69999 & 0xff]);
     if (!_hasPython) return;
