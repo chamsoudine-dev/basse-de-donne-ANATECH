@@ -8,6 +8,7 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 
 import '../engine/database.dart';
 import '../errors.dart';
+import '../util/zip_writer.dart';
 
 /// Storage of `.afdbpack` entries. Two interchangeable encodings:
 ///
@@ -49,25 +50,18 @@ PackKind detectPackKind(String path) {
 }
 
 class ZipPackWriter implements PackWriter {
-  ZipPackWriter(String path) {
-    _enc.create(path);
-  }
-  final ZipFileEncoder _enc = ZipFileEncoder();
+  ZipPackWriter(String path) : _zip = ZipStreamWriter(path, zip64: true);
+  final ZipStreamWriter _zip;
 
   @override
-  String addFile(String entry, File source, {bool compress = true}) {
-    _enc.addFileSync(source, entry, compress ? 6 : 0);
-    return _sha(source.path);
-  }
+  String addFile(String entry, File source, {bool compress = true}) =>
+      _zip.addFile(entry, source, compress: compress);
 
   @override
-  String addBytes(String entry, List<int> bytes) {
-    _enc.addArchiveFile(ArchiveFile.bytes(entry, bytes));
-    return sha256.convert(bytes).toString();
-  }
+  String addBytes(String entry, List<int> bytes) => _zip.addBytes(entry, bytes);
 
   @override
-  void close() => _enc.closeSync();
+  void close() => _zip.close();
 }
 
 String _sha(String path) {
@@ -103,8 +97,10 @@ class ZipPackReader extends PackReader {
     } on Object catch (e) {
       _input.closeSync();
       throw AnatechException(
-          AnatechErrorCode.corrupted, 'Pack is not a readable archive',
-          cause: e);
+        AnatechErrorCode.corrupted,
+        'Pack is not a readable archive',
+        cause: e,
+      );
     }
   }
   final InputFileStream _input;
@@ -112,12 +108,13 @@ class ZipPackReader extends PackReader {
 
   ArchiveFile _find(String entry) =>
       _archive.findFile(entry) ??
-      (throw AnatechException(
-          AnatechErrorCode.corrupted, 'Pack entry missing: $entry'));
+      (throw AnatechException(AnatechErrorCode.corrupted, 'Pack entry missing: $entry'));
 
   @override
-  List<String> get entries =>
-      [for (final f in _archive.files) if (f.isFile) f.name];
+  List<String> get entries => [
+    for (final f in _archive.files)
+      if (f.isFile) f.name,
+  ];
 
   @override
   Uint8List readBytes(String entry) {
@@ -126,8 +123,11 @@ class ZipPackReader extends PackReader {
     } on AnatechException {
       rethrow;
     } on Object catch (e) {
-      throw AnatechException(AnatechErrorCode.corrupted,
-          'Pack entry "$entry" is damaged', cause: e);
+      throw AnatechException(
+        AnatechErrorCode.corrupted,
+        'Pack entry "$entry" is damaged',
+        cause: e,
+      );
     }
   }
 
@@ -139,8 +139,11 @@ class ZipPackReader extends PackReader {
     try {
       f.writeContent(out);
     } on Object catch (e) {
-      throw AnatechException(AnatechErrorCode.corrupted,
-          'Pack entry "$entry" is damaged', cause: e);
+      throw AnatechException(
+        AnatechErrorCode.corrupted,
+        'Pack entry "$entry" is damaged',
+        cause: e,
+      );
     } finally {
       out.closeSync();
     }
@@ -220,19 +223,19 @@ CREATE TABLE chunks (path TEXT NOT NULL, idx INTEGER NOT NULL, data BLOB NOT NUL
 class VaultPackReader extends PackReader {
   VaultPackReader(String path, String? password) {
     if (password == null || password.isEmpty) {
-      throw AnatechException(AnatechErrorCode.wrongKey,
-          'This pack is password-protected: a password is required');
+      throw AnatechException(
+        AnatechErrorCode.wrongKey,
+        'This pack is password-protected: a password is required',
+      );
     }
     _db = SqliteFiles.open(path, key: password, readOnly: true);
     try {
       _entries = [
-        for (final r in _db.select('SELECT path FROM entries ORDER BY path'))
-          r['path'] as String
+        for (final r in _db.select('SELECT path FROM entries ORDER BY path')) r['path'] as String,
       ];
     } on sql.SqliteException catch (e) {
       _db.close();
-      throw AnatechException(
-          AnatechErrorCode.corrupted, 'Not a valid ANATECH pack', cause: e);
+      throw AnatechException(AnatechErrorCode.corrupted, 'Not a valid ANATECH pack', cause: e);
     }
   }
   late final sql.Database _db;
@@ -243,18 +246,14 @@ class VaultPackReader extends PackReader {
 
   Iterable<Uint8List> _chunks(String entry) sync* {
     if (!_entries.contains(entry)) {
-      throw AnatechException(
-          AnatechErrorCode.corrupted, 'Pack entry missing: $entry');
+      throw AnatechException(AnatechErrorCode.corrupted, 'Pack entry missing: $entry');
     }
-    final n = _db
-        .select('SELECT count(*) AS n FROM chunks WHERE path = ?', [entry])
-        .first['n'] as int;
+    final n =
+        _db.select('SELECT count(*) AS n FROM chunks WHERE path = ?', [entry]).first['n'] as int;
     for (var i = 0; i < n; i++) {
-      final r = _db.select(
-          'SELECT data FROM chunks WHERE path = ? AND idx = ?', [entry, i]);
+      final r = _db.select('SELECT data FROM chunks WHERE path = ? AND idx = ?', [entry, i]);
       if (r.isEmpty) {
-        throw AnatechException(
-            AnatechErrorCode.corrupted, 'Pack entry "$entry" is truncated');
+        throw AnatechException(AnatechErrorCode.corrupted, 'Pack entry "$entry" is truncated');
       }
       yield r.first['data'] as Uint8List;
     }

@@ -1,0 +1,777 @@
+{
+  "@@locale": "en",
+  "about": "About",
+  "accessControlHelp": "Optional users and roles for this database. As soon as one user exists, a login is required to open it. Passwords are stored as PBKDF2 hashes only. This protects against casual access, not against someone who copies the file: use encryption for that.",
+  "actions": "Actions",
+  "addColumn": "Add column",
+  "addIndex": "Add index",
+  "addRecord": "New record",
+  "addUser": "Add user",
+  "allCategories": "All categories",
+  "allChanges": "All changes",
+  "allTables": "All tables",
+  "allowedValues": "Allowed values",
+  "apply": "Apply",
+  "auditChainBroken": "Audit chain broken at entry #{seq}: the log was altered outside ANATECH",
+  "@auditChainBroken": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "auditChainOk": "Audit chain intact",
+  "auditLog": "Audit log",
+  "autoBackup": "Automatic backups",
+  "autoBackupDone": "Automatic backup created: {path}",
+  "@autoBackupDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBackupEvery": "Automatic backup every {hours} h",
+  "@autoBackupEvery": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "autoBackupFailed": "Automatic backup failed: {error}",
+  "@autoBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBackupOff": "Automatic backups are off",
+  "backingUp": "Creating and verifying the backup…",
+  "backup": "Backup",
+  "backupAdvice": "No backup yet: create one and keep a copy outside this device.",
+  "backupCreated": "Backup created: {path}",
+  "@backupCreated": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "backupCreatedTitle": "Backup created and verified",
+  "backupHelp": "A consistent snapshot of the database (and its files) is packed into a single .afdbpack file, then re-read and verified.",
+  "backupInfo": "Created {date}\n{tables} tables, {rows} rows, {entries} files in the pack",
+  "@backupInfo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "tables": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      },
+      "entries": {
+        "type": "int"
+      }
+    }
+  },
+  "backupInvalid": "Backup damaged or unreadable",
+  "backupNow": "Back up now",
+  "backupPassword": "Backup password",
+  "backupPasswordHelp": "If set, the backup is encrypted. Without this password it cannot be restored.",
+  "backupPasswordOptional": "Password (optional)",
+  "backupValid": "Backup verified",
+  "blobNotEditable": "Binary value: not editable here",
+  "bundlePassword": "Bundle password",
+  "bundlePasswordHelp": "Recommended when the file travels by USB key, e-mail or messaging",
+  "cancel": "Cancel",
+  "catAttachments": "Attachments",
+  "catAudio": "Audio",
+  "catDocuments": "Documents",
+  "catImages": "Images",
+  "catVideo": "Videos",
+  "change": "Change",
+  "changeKey": "Change key",
+  "checkIntegrity": "Check integrity",
+  "checking": "Checking…",
+  "chooseFile": "Choose a file",
+  "chooseFileToImport": "Choose a file (Excel, CSV, JSON)",
+  "cleanOrphans": "Remove orphan files",
+  "cleaning": "Cleaning…",
+  "closeDatabase": "Close database",
+  "columnName": "Column name",
+  "columns": "Columns",
+  "columnsCount": "{n} column(s)",
+  "@columnsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "commaSeparated": "Separate values with commas",
+  "compactLog": "Compact the change log",
+  "compactLogHelp": "Removes the content of changes already received by every known device. Identifiers are kept so nothing can be applied twice.",
+  "compacted": "{n} change(s) compacted",
+  "@compacted": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "computing": "Computing…",
+  "configure": "Configure",
+  "confirm": "Confirm",
+  "confirmKey": "Confirm the key",
+  "confirmPassword": "Confirm password",
+  "conflictPolicy": "Sync conflict policy",
+  "conflicts": "Conflicts ({n})",
+  "@conflicts": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "conflictsHelp": "When two devices changed the same value differently, nothing is overwritten silently: choose the right value here.",
+  "container": "Container",
+  "copyBackupAdvice": "The backup is stored inside the database folder. Save a copy elsewhere (USB key, computer, cloud folder) so it survives the loss of this device.",
+  "corruptedFiles": "{n} damaged file(s)",
+  "@corruptedFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "create": "Create",
+  "createBackup": "Create backup",
+  "createdAt": "Created",
+  "creating": "Creating…",
+  "currentKey": "Current key",
+  "dark": "Dark",
+  "dashboard": "Dashboard",
+  "dataFolder": "Application data",
+  "dataNeverLocked": "Whatever the license state (none, expired, removed), your data stays readable, exportable and recoverable.",
+  "databaseClosed": "The database is closed.",
+  "databaseName": "Database name",
+  "databasesFolder": "Databases folder",
+  "databasesFolderHelpAndroid": "On Android, databases live in the app's private storage. They are removed if the app is uninstalled: keep backups (Save a copy) outside the app.",
+  "databasesFolderHelpDesktop": "New databases are created here. Uninstalling Studio never deletes this folder.",
+  "decimalHelp": "Exact decimal, {scale} digit(s) after the point",
+  "@decimalHelp": {
+    "placeholders": {
+      "scale": {
+        "type": "int"
+      }
+    }
+  },
+  "decimals": "Decimals",
+  "defaultValue": "Default value",
+  "delete": "Delete",
+  "deleteFile": "Delete file",
+  "deleteFileWarning": "Delete \"{name}\"? This cannot be undone (except from a backup).",
+  "@deleteFileWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteRecord": "Delete record",
+  "deleteRecordWarning": "Delete this record? Linked records are handled according to each relation's rule.",
+  "deviceId": "Device ID",
+  "devices": "Known devices",
+  "disable": "Disable",
+  "disabled": "Disabled",
+  "dropColumn": "Delete column",
+  "dropColumnWarning": "All values of \"{name}\" will be lost. Type the column name to confirm.",
+  "@dropColumnWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dropTable": "Delete table",
+  "dropTableWarning": "Table \"{name}\" and its {rows} row(s) will be deleted. Type the table name to confirm.",
+  "@dropTableWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "int"
+      }
+    }
+  },
+  "dupFail": "Stop the import",
+  "dupInsertAll": "Insert anyway (no detection)",
+  "dupSkip": "Skip duplicates",
+  "dupUpdate": "Update existing records",
+  "duplicates": "Duplicates",
+  "duplicatesAndErrors": "Duplicates and errors",
+  "edit": "Edit",
+  "editColumn": "Edit column",
+  "editRecord": "Edit record",
+  "editionName": "Edition: {edition}",
+  "@editionName": {
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      }
+    }
+  },
+  "enable": "Enable",
+  "enableEncryption": "Encrypt",
+  "enabled": "Enabled",
+  "encryptDatabase": "Encrypt the database",
+  "encryptHint": "AES-256 (SQLCipher format). Files attached to records are not encrypted in v1.",
+  "encryptedDatabase": "\"{name}\" is encrypted",
+  "@encryptedDatabase": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "encryptedInfo": "The database file is encrypted (AES-256). Attached media files are not encrypted in this version.",
+  "encryption": "Encryption",
+  "encryptionKey": "Encryption key",
+  "encryptionUpdated": "Encryption updated",
+  "errAbortAll": "Import nothing if any row is invalid",
+  "errAlreadyExists": "This already exists.",
+  "errConfirmation": "This action needs an explicit confirmation.",
+  "errConstraint": "A rule of the database refused the change (unique value, relation…).",
+  "errCorrupted": "The data seems damaged. Restore a backup or contact support.",
+  "errFormat": "The file format is not recognized.",
+  "errGeneric": "The operation failed.",
+  "errIo": "Storage error (disk full, removed media, permissions…).",
+  "errLicense": "This feature requires a license. Your data stays available.",
+  "errLocked": "The database is in use by another program or window.",
+  "errNotFound": "Not found.",
+  "errPermission": "You do not have permission for this action.",
+  "errSkipInvalid": "Import valid rows, report invalid ones",
+  "errSync": "Synchronization refused.",
+  "errUnexpected": "Unexpected error: {error}",
+  "@errUnexpected": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnsupportedVersion": "Made by a newer version of ANATECH: update the application.",
+  "errValidation": "Invalid value.",
+  "errVersionConflict": "This record was changed meanwhile. Reload and try again.",
+  "errWrongKey": "Wrong encryption key.",
+  "error": "Error",
+  "everyHours": "Every {hours} h",
+  "@everyHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "existingTable": "Existing table",
+  "expires": "Expires",
+  "explorer": "Structure",
+  "export": "Export",
+  "exportAllExcel": "Whole database to Excel",
+  "exportAllJson": "Whole database to JSON",
+  "exportChanges": "Export changes",
+  "exportDatabase": "Export the whole database",
+  "exportDatabaseHelp": "Excel: one sheet per table plus a _schema sheet. JSON: complete, re-importable export. Neither replaces a backup (.afdbpack).",
+  "exportTable": "Export a table",
+  "exportTableMedia": "Export its files",
+  "exportedTo": "Exported to {path}",
+  "@exportedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exporting": "Exporting…",
+  "featAudit": "Audit log export",
+  "featAutoBackup": "Automatic backups",
+  "featLanSync": "Local network sync",
+  "featMultiDevice": "Sync with several devices",
+  "featSdk": "SDK redistribution in your apps",
+  "featUnlimited": "Unlimited open databases",
+  "featureNeedsLicense": "Available with a Developer or Business license.",
+  "features": "Features:",
+  "fileImported": "File added: {name}",
+  "@fileImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileInUse": "This file is used by {uses} record(s). Delete it anyway? The references will be cleared.",
+  "@fileInUse": {
+    "placeholders": {
+      "uses": {
+        "type": "int"
+      }
+    }
+  },
+  "fileMissing": "file missing",
+  "files": "Files",
+  "filesOk": "All files are intact",
+  "filesProblems": "Problems found",
+  "first500": "First 500 records only",
+  "firstColumn": "First column",
+  "firstUserWarning": "The first user is an administrator. After this, a login is required to open the database. Do not lose this password.",
+  "forDevice": "For device",
+  "forget": "Remove from list",
+  "formatVersion": "Format",
+  "freed": "{size} freed",
+  "@freed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "help": "Help",
+  "helpBackup": "Use Backup > Back up now. A backup is one .afdbpack file containing a consistent copy of the database and its files; it is verified right after creation. Keep copies outside the device. Restoring always creates a new database first: your current one is never overwritten silently.",
+  "helpBackupTitle": "Backups",
+  "helpExcel": "Excel, CSV and JSON are exchange formats: import a file (preview, choose the sheet, map the columns, choose how to handle duplicates, simulate first) and export tables or the whole database. The data itself always lives in the ANATECH database.",
+  "helpExcelTitle": "Excel and CSV",
+  "helpLicense": "Community edition is free. Developer and Business licenses unlock extra features. A license is verified offline. When a license expires, only premium features stop; reading, exporting, backing up and restoring your data always remain possible.",
+  "helpLicenseTitle": "Licenses",
+  "helpSecurity": "Encrypt sensitive databases (AES-256). Keep the key safe: without it the data cannot be recovered, by anyone. You may let Studio remember the key in the system's secure storage on this device. Add users and roles to control who can do what.",
+  "helpSecurityTitle": "Security",
+  "helpSync": "Sync is optional. Enable change tracking on each device, then exchange .afsync files (USB key, shared folder, messaging) or sync on the local network with a pairing code. Stock-type numbers can merge additively; conflicts on sensitive values wait for your decision.",
+  "helpSyncTitle": "Synchronization",
+  "helpTables": "In Structure, create tables and columns. Types: text, integer, exact decimal (money), yes/no, date, time, date-time, JSON, file, reference to another table. A reference creates a relation; choose what happens on deletion (block, cascade, clear).",
+  "helpTablesTitle": "Tables and relations",
+  "helpWhat": "ANATECH DATABASE stores your data on your device, in a portable .afdb folder (database, files, backups). It works without Internet and without any cloud account.",
+  "helpWhatTitle": "What is ANATECH?",
+  "history": "History",
+  "identifierRules": "Letters, digits and _; must start with a letter",
+  "ignore": "Ignore",
+  "import": "Import",
+  "importChanges": "Import changes",
+  "importData": "Import data",
+  "importExport": "Import / Export",
+  "importFile": "Add a file",
+  "importFrom": "Import {file}",
+  "@importFrom": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "importHelp": "Excel (.xlsx), CSV or JSON. You will see a preview, map the columns, and can simulate the import before running it.",
+  "importReport": "Import report",
+  "importSummary": "{total} row(s) read\n{inserted} inserted · {updated} updated · {skipped} duplicate(s) skipped · {invalid} invalid",
+  "@importSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "inserted": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "invalid": {
+        "type": "int"
+      }
+    }
+  },
+  "importTransactional": "The import is all-or-nothing: if it fails or is interrupted, the database is left unchanged.",
+  "importing": "Importing…",
+  "importingFile": "Copying and checking the file…",
+  "includeMedia": "Include files (images, documents…)",
+  "indexName": "Index name",
+  "indexes": "Indexes",
+  "insideContainerWarning": "Inside the database folder: also save a copy elsewhere",
+  "installLicense": "Install a license file",
+  "integrity": "Integrity",
+  "integrityOk": "No problem found",
+  "integrityProblems": "Problems found",
+  "interval": "Interval",
+  "invalidJson": "Invalid JSON",
+  "invalidNumber": "invalid number",
+  "invalidValue": "Invalid value",
+  "ipAddress": "IP address",
+  "keepLast": "Keep the last",
+  "keepLocal": "Keep mine",
+  "keyChangeWarning": "The database is rewritten and checked before replacing the old file. Make a backup first. A lost key cannot be recovered.",
+  "keyColumnsHelp": "Columns that identify a duplicate:",
+  "keyLossWarning": "If you lose this key, nobody (not even AFRICA DIGITAL FACTORY) can recover the data.",
+  "keyTooShort": "The key must contain at least 8 characters",
+  "keysDiffer": "The two keys differ",
+  "lanListening": "Waiting for a device on port {port}",
+  "@lanListening": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "lanWarning": "Give the code only to the person in front of you. Exchanges are encrypted with this code. Stop when finished.",
+  "language": "Language",
+  "lastBackup": "Last backup: {date}",
+  "@lastBackup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lastOpened": "Opened {date}",
+  "@lastOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSync": "Last sync: {date}",
+  "@lastSync": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "license": "License",
+  "licenseId": "License number",
+  "licenseInstalled": "License installed: {edition}",
+  "@licenseInstalled": {
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      }
+    }
+  },
+  "licensee": "Licensee",
+  "light": "Light",
+  "lineN": "Line {line}",
+  "@lineN": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "localValue": "This device",
+  "location": "Location",
+  "loggedInAs": "Logged in as {user} ({role})",
+  "@loggedInAs": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "login": "Log in",
+  "loginTo": "Log in to {name}",
+  "@loginTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logout": "Log out",
+  "manageLicense": "Manage the license",
+  "manyToMany": "Many-to-many link",
+  "mapping": "Column mapping",
+  "maxDevices": "Devices allowed",
+  "mediaExported": "{n} file(s) exported to {path}",
+  "@mediaExported": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeAdditive": "Add up changes (stock, counters)",
+  "mergeDefault": "Table policy",
+  "mergeHelp": "What to do when two devices change this value",
+  "mergeLww": "Most recent change wins",
+  "mergeManual": "Ask me (conflict)",
+  "mergeStrategy": "Sync merge",
+  "missingAt": "Not found at {path}",
+  "@missingAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "missingFiles": "{n} missing file(s)",
+  "@missingFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "moreErrors": "… and {more} more",
+  "@moreErrors": {
+    "placeholders": {
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "nameRequired": "A name is required",
+  "needTwoTables": "Create at least two tables first",
+  "never": "Never",
+  "newDatabase": "New database",
+  "newKey": "New key",
+  "newPassword": "New password",
+  "newTable": "New table",
+  "noBackupYet": "No backup yet",
+  "noFile": "No file",
+  "noFiles": "No file yet",
+  "noIndexes": "No custom index",
+  "noNotifications": "No notification",
+  "noPeers": "No device synchronized yet",
+  "noRecent": "No recent database. Create one to start.",
+  "noTables": "No table yet",
+  "noUsers": "No user: anyone who can open this database has full access.",
+  "noVerificationKey": "This build contains no license verification key, so licenses cannot be installed. Community edition applies.",
+  "none": "None",
+  "notAContainer": "Choose a folder whose name ends with .afdb",
+  "notEncryptedInfo": "The database is not encrypted: anyone who copies the folder can read it.",
+  "notLoggedIn": "Not logged in",
+  "notVerified": "not verified",
+  "note": "Note",
+  "notifications": "Notifications",
+  "ok": "OK",
+  "onDelete": "When the referenced record is deleted",
+  "onDeleteCascade": "Delete these records too",
+  "onDeleteRestrict": "Block the deletion",
+  "onDeleteSetNull": "Clear the reference",
+  "onInvalidRows": "Invalid rows",
+  "open": "Open",
+  "openAndroidHint": "On Android, databases are listed below. To bring one from elsewhere, restore its backup (.afdbpack).",
+  "openConflicts": "{n} conflict(s) waiting for a decision",
+  "@openConflicts": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "openDatabase": "Open…",
+  "opening": "Opening…",
+  "orphanBlobs": "{n} orphan file(s)",
+  "@orphanBlobs": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "otherDatabases": "Other databases in the folder",
+  "otherValue": "Other value",
+  "pageOf": "Page {page} / {pages}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "pairingCode": "Pairing code",
+  "password": "Password",
+  "passwordTooShort": "At least 8 characters",
+  "passwordsDiffer": "The passwords differ",
+  "peersCount": "{n} known device(s)",
+  "@peersCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "policyFieldMerge": "Merge field by field (recommended)",
+  "policyLww": "Most recent change wins",
+  "policyManual": "Always ask (money, contracts)",
+  "port": "Port",
+  "preview": "Preview ({n} rows read)",
+  "@preview": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reading": "Reading the file…",
+  "receiveOnLan": "Wait for a device",
+  "recentDatabases": "Recent databases",
+  "records": "Data",
+  "recordsTotal": "{n} record(s)",
+  "@recordsTotal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reencrypting": "Rewriting the database…",
+  "referencesTable": "References table",
+  "rememberKey": "Remember the key on this device",
+  "rememberKeyHint": "Stored in the system secure storage, never in a file",
+  "remoteValue": "Other device",
+  "removeEncryption": "Remove encryption",
+  "removeLicense": "Remove the license",
+  "removeLicenseHelp": "Premium features stop. Your data is not touched.",
+  "rename": "Rename",
+  "renameTable": "Rename table",
+  "required": "Required",
+  "resetDefault": "Back to default",
+  "resolve": "Resolve",
+  "resolveConflict": "Resolve the conflict",
+  "restoreAs": "Restore as a new database",
+  "restoreAsNew": "Restore as new database",
+  "restoreBackup": "Restore a backup",
+  "restoredTo": "Restored to {path}",
+  "@restoredTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "restoring": "Verifying and restoring…",
+  "role": "Role",
+  "rows": "Rows",
+  "rowsCount": "{n} row(s)",
+  "@rowsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "save": "Save",
+  "saveCopy": "Save a copy…",
+  "saved": "Saved",
+  "search": "Search",
+  "security": "Security",
+  "selectTable": "Select a table",
+  "settings": "Settings",
+  "sheet": "Sheet",
+  "simulate": "Simulate",
+  "simulating": "Simulating (nothing is saved)…",
+  "size": "Size",
+  "status": "Status",
+  "stop": "Stop",
+  "storage": "Storage",
+  "storedBytes": "{size} stored",
+  "@storedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sync": "Synchronization",
+  "syncByFile": "By file (USB key, shared folder, messaging)",
+  "syncDisabled": "Change tracking is off",
+  "syncEnabled": "Change tracking is on",
+  "syncHelp": "Optional. Works without Internet. Each change has a unique identifier: importing the same file twice changes nothing.",
+  "syncLan": "Local network (Wi-Fi)",
+  "syncReport": "Synchronization report",
+  "syncSummary": "{received} received · {applied} applied · {known} already known\n{conflicts} conflict(s) · {files} file(s) received · {sent} sent",
+  "@syncSummary": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "applied": {
+        "type": "int"
+      },
+      "known": {
+        "type": "int"
+      },
+      "conflicts": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      },
+      "sent": {
+        "type": "int"
+      }
+    }
+  },
+  "syncWithDevice": "Sync with a device",
+  "syncing": "Synchronizing…",
+  "system": "System",
+  "tableName": "Table name",
+  "tables": "Tables",
+  "tagline": "Your data, on your devices, under your control.",
+  "takeRemote": "Take theirs",
+  "targetTable": "Target table",
+  "theme": "Theme",
+  "thisDevice": "This device",
+  "trackChanges": "Track changes for synchronization",
+  "trackChangesHelp": "Must be on before the changes you want to share",
+  "type": "Type",
+  "typeBlob": "Binary",
+  "typeBoolean": "Yes / No",
+  "typeDate": "Date",
+  "typeDatetime": "Date and time",
+  "typeDecimal": "Exact decimal",
+  "typeFile": "File",
+  "typeInteger": "Integer",
+  "typeJson": "JSON",
+  "typeReference": "Reference / identifier",
+  "typeText": "Text",
+  "typeTime": "Time",
+  "unique": "Unique",
+  "usedBy": "used by {uses}",
+  "@usedBy": {
+    "placeholders": {
+      "uses": {
+        "type": "int"
+      }
+    }
+  },
+  "usedSpace": "Space used: {size}",
+  "@usedSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "username": "User name",
+  "usersAndRoles": "Users and roles",
+  "verified": "verified",
+  "verify": "Verify",
+  "verifyFiles": "Verify files",
+  "verifying": "Verifying…",
+  "viewData": "View data",
+  "withoutMedia": "without files"
+}

@@ -35,22 +35,18 @@ enum FieldType {
   uuid;
 
   String get sqliteType => switch (this) {
-        FieldType.integer ||
-        FieldType.decimal ||
-        FieldType.boolean =>
-          'INTEGER',
-        FieldType.blob => 'BLOB',
-        _ => 'TEXT',
-      };
+    FieldType.integer || FieldType.decimal || FieldType.boolean => 'INTEGER',
+    FieldType.blob => 'BLOB',
+    _ => 'TEXT',
+  };
 
   static FieldType parse(String s) => FieldType.values.firstWhere(
-        (t) => t.name.toLowerCase() == s.toLowerCase(),
-        orElse: () => invalidArg('Unknown field type "$s"'),
-      );
+    (t) => t.name.toLowerCase() == s.toLowerCase(),
+    orElse: () => invalidArg('Unknown field type "$s"'),
+  );
 }
 
-final _uuidRe = RegExp(
-    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+final _uuidRe = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 final _dateRe = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 final _timeRe = RegExp(r'^(\d{2}):(\d{2})(?::(\d{2}))?$');
 final _decRe = RegExp(r'^([+-]?)(\d+)(?:\.(\d+))?$');
@@ -64,13 +60,19 @@ bool isUuid(String s) => _uuidRe.hasMatch(s.toLowerCase());
 class ValueCodec {
   const ValueCodec();
 
-  Object? encode(FieldType type, Object? value,
-      {int scale = 2, bool lenient = false, String column = ''}) {
+  Object? encode(
+    FieldType type,
+    Object? value, {
+    int scale = 2,
+    bool lenient = false,
+    String column = '',
+  }) {
     if (value == null) return null;
     Never fail(String why) => throw AnatechException(
-        AnatechErrorCode.validationFailed,
-        'Invalid value for column "$column" (${type.name}): $why',
-        details: {'column': column, 'type': type.name, 'value': '$value'});
+      AnatechErrorCode.validationFailed,
+      'Invalid value for column "$column" (${type.name}): $why',
+      details: {'column': column, 'type': type.name, 'value': '$value'},
+    );
 
     switch (type) {
       case FieldType.text:
@@ -79,8 +81,7 @@ class ValueCodec {
         fail('expected text');
       case FieldType.integer:
         if (value is int) return value;
-        if (value is double && value == value.truncateToDouble() &&
-            value.isFinite) {
+        if (value is double && value == value.truncateToDouble() && value.isFinite) {
           return value.toInt();
         }
         if (value is String) {
@@ -116,8 +117,7 @@ class ValueCodec {
           if (lenient) {
             final fr = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(s);
             if (fr != null) {
-              final dt = DateTime.utc(int.parse(fr[3]!), int.parse(fr[2]!),
-                  int.parse(fr[1]!));
+              final dt = DateTime.utc(int.parse(fr[3]!), int.parse(fr[2]!), int.parse(fr[1]!));
               if (dt.day == int.parse(fr[1]!)) return _fmtDate(dt);
             }
             final p = DateTime.tryParse(s);
@@ -195,8 +195,7 @@ class ValueCodec {
     };
   }
 
-  Object _encodeDecimal(
-      Object value, int scale, bool lenient, Never Function(String) fail) {
+  Object _encodeDecimal(Object value, int scale, bool lenient, Never Function(String) fail) {
     String s;
     if (value is int) {
       s = '$value';
@@ -249,8 +248,7 @@ bool _validYmd(RegExpMatch m) {
   return dt.month == mo && dt.day == d;
 }
 
-String _fmtDate(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${_p2(d.month)}-${_p2(d.day)}';
+String _fmtDate(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${_p2(d.month)}-${_p2(d.day)}';
 
 /// Canonical UTC timestamp with millisecond precision.
 String formatDateTime(DateTime d) {

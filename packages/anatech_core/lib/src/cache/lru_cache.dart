@@ -36,8 +36,7 @@ class LruCache<K, V> {
 
   void remove(K key) => _map.remove(key);
 
-  void removeWhere(bool Function(K key) test) =>
-      _map.removeWhere((k, _) => test(k));
+  void removeWhere(bool Function(K key) test) => _map.removeWhere((k, _) => test(k));
 
   void clear() => _map.clear();
 

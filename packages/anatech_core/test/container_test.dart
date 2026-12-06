@@ -29,8 +29,10 @@ void main() {
     test('exclusive lock: second open is refused, reopen after close works', () {
       final d = tempDir();
       final c = AfdbContainer.create(p.join(d.path, 'A'), name: 'A', deviceId: deviceA);
-      expect(() => AfdbContainer.open(c.path, deviceId: deviceA),
-          throwsCode(AnatechErrorCode.locked));
+      expect(
+        () => AfdbContainer.open(c.path, deviceId: deviceA),
+        throwsCode(AnatechErrorCode.locked),
+      );
       c.close();
       final again = AfdbContainer.open(c.path, deviceId: deviceA);
       again.close();
@@ -44,9 +46,12 @@ void main() {
       final f = c.files.importBytes(utf8.encode('hello'), 'note.txt');
       c.files.link(f.id, 'customers', r.id);
       c.close();
-      expect(File(p.join(c.path, 'database.db-wal')).existsSync() &&
-              File(p.join(c.path, 'database.db-wal')).lengthSync() > 0,
-          isFalse, reason: 'WAL checkpointed on close');
+      expect(
+        File(p.join(c.path, 'database.db-wal')).existsSync() &&
+            File(p.join(c.path, 'database.db-wal')).lengthSync() > 0,
+        isFalse,
+        reason: 'WAL checkpointed on close',
+      );
       final moved = AfdbContainer.move(c.path, p.join(d.path, 'elsewhere', 'SHOP2'));
       c = AfdbContainer.open(moved, deviceId: deviceA);
       expect(c.db.get('customers', r.id)!['name'], 'Moussa');
@@ -59,14 +64,18 @@ void main() {
     test('copy, rename, delete with confirmation', () {
       final d = tempDir();
       final c = AfdbContainer.create(p.join(d.path, 'X'), name: 'X', deviceId: deviceA);
-      expect(() => AfdbContainer.copy(c.path, p.join(d.path, 'Y')),
-          throwsCode(AnatechErrorCode.locked));
+      expect(
+        () => AfdbContainer.copy(c.path, p.join(d.path, 'Y')),
+        throwsCode(AnatechErrorCode.locked),
+      );
       c.rename('X renamed');
       c.close();
       final y = AfdbContainer.copy(c.path, p.join(d.path, 'Y'));
       expect(AfdbContainer.inspect(y).manifest.name, 'X renamed');
-      expect(() => AfdbContainer.delete(y, confirmName: 'wrong'),
-          throwsCode(AnatechErrorCode.confirmationRequired));
+      expect(
+        () => AfdbContainer.delete(y, confirmName: 'wrong'),
+        throwsCode(AnatechErrorCode.confirmationRequired),
+      );
       AfdbContainer.delete(y, confirmName: 'X renamed');
       expect(Directory(y).existsSync(), isFalse);
     });
@@ -124,18 +133,26 @@ void main() {
   group('Encryption', () {
     test('encrypted container: unreadable without key, wrong key refused', () {
       final d = tempDir();
-      final c = AfdbContainer.create(p.join(d.path, 'SECRET'),
-          name: 'SECRET', deviceId: deviceA, encryptionKey: "pa'ss word");
+      final c = AfdbContainer.create(
+        p.join(d.path, 'SECRET'),
+        name: 'SECRET',
+        deviceId: deviceA,
+        encryptionKey: "pa'ss word",
+      );
       createShopSchema(c.db);
       c.db.insert('customers', {'name': 'Confidentiel'});
       c.close();
       final raw = File(c.databasePath).readAsBytesSync();
       expect(String.fromCharCodes(raw.take(15)), isNot('SQLite format 3'));
       expect(latin1.decode(raw, allowInvalid: true), isNot(contains('Confidentiel')));
-      expect(() => AfdbContainer.open(c.path, deviceId: deviceA),
-          throwsCode(AnatechErrorCode.wrongKey));
-      expect(() => AfdbContainer.open(c.path, deviceId: deviceA, encryptionKey: 'nope'),
-          throwsCode(AnatechErrorCode.wrongKey));
+      expect(
+        () => AfdbContainer.open(c.path, deviceId: deviceA),
+        throwsCode(AnatechErrorCode.wrongKey),
+      );
+      expect(
+        () => AfdbContainer.open(c.path, deviceId: deviceA, encryptionKey: 'nope'),
+        throwsCode(AnatechErrorCode.wrongKey),
+      );
       final ok = AfdbContainer.open(c.path, deviceId: deviceA, encryptionKey: "pa'ss word");
       expect(ok.db.count('customers'), 1);
       ok.close();
@@ -152,8 +169,10 @@ void main() {
       expect(c.manifest.encrypted, isTrue);
       expect(c.db.count('customers'), 1);
       c.changeEncryptionKey('k1', 'k2');
-      expect(() => AfdbContainer.open(c.path, deviceId: deviceA, encryptionKey: 'k1'),
-          throwsCode(AnatechErrorCode.wrongKey));
+      expect(
+        () => AfdbContainer.open(c.path, deviceId: deviceA, encryptionKey: 'k1'),
+        throwsCode(AnatechErrorCode.wrongKey),
+      );
       c = AfdbContainer.open(c.path, deviceId: deviceA, encryptionKey: 'k2');
       c.changeEncryptionKey('k2', null);
       c = AfdbContainer.open(c.path, deviceId: deviceA);
@@ -186,8 +205,11 @@ void main() {
       c.files.link(a.id, 'customers', r.id);
       expect(() => c.files.delete(a.id), throwsCode(AnatechErrorCode.confirmationRequired));
       c.files.delete(b.id);
-      expect(File(c.files.absolutePath(a)).existsSync(), isTrue,
-          reason: 'blob kept while another file uses it');
+      expect(
+        File(c.files.absolutePath(a)).existsSync(),
+        isTrue,
+        reason: 'blob kept while another file uses it',
+      );
       c.db.delete('customers', r.id);
       c.files.delete(a.id);
       expect(File(c.files.absolutePath(a)).existsSync(), isFalse);
@@ -196,7 +218,9 @@ void main() {
     test('verify detects missing and corrupted content; gc removes orphans', () async {
       final a = await c.files.importFile(src);
       expect((await c.files.verify()).ok, isTrue);
-      File(c.files.absolutePath(a)).writeAsBytesSync([0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 0, 0, 0, 0, 0]);
+      File(
+        c.files.absolutePath(a),
+      ).writeAsBytesSync([0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 0, 0, 0, 0, 0]);
       expect((await c.files.verify()).corrupted, hasLength(1));
       File(c.files.absolutePath(a)).deleteSync();
       expect((await c.files.verify()).missing, hasLength(1));
@@ -225,8 +249,10 @@ void main() {
       final f = await c.files.importFile(src);
       final r = c.db.insert('docs', {'scan': f.id});
       expect(c.files.usageCount(f.id), 1);
-      expect(() => c.files.delete(f.id, force: true),
-          throwsCode(AnatechErrorCode.constraintViolation));
+      expect(
+        () => c.files.delete(f.id, force: true),
+        throwsCode(AnatechErrorCode.constraintViolation),
+      );
       c.db.delete('docs', r.id);
       c.files.delete(f.id);
     });

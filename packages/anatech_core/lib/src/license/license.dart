@@ -34,11 +34,7 @@ enum Feature {
 
 const _editionFeatures = <Edition, Set<Feature>>{
   Edition.community: {},
-  Edition.developer: {
-    Feature.sdkRedistribution,
-    Feature.unlimitedContainers,
-    Feature.autoBackup,
-  },
+  Edition.developer: {Feature.sdkRedistribution, Feature.unlimitedContainers, Feature.autoBackup},
   Edition.business: {
     Feature.autoBackup,
     Feature.lanSync,
@@ -78,41 +74,44 @@ class License {
   static const product = 'ANATECH DATABASE';
 
   /// Canonical bytes covered by the signature (stable key order).
-  List<int> payload() => utf8.encode(jsonEncode({
-        'product': product,
-        'licenseId': licenseId,
-        'edition': edition.name,
-        'licensee': licensee,
-        'issuedAt': issuedAt,
-        'expiresAt': expiresAt,
-        'maxDevices': maxDevices,
-        'deviceIds': deviceIds,
-        'extraFeatures': [for (final f in extraFeatures) f.name],
-      }));
+  List<int> payload() => utf8.encode(
+    jsonEncode({
+      'product': product,
+      'licenseId': licenseId,
+      'edition': edition.name,
+      'licensee': licensee,
+      'issuedAt': issuedAt,
+      'expiresAt': expiresAt,
+      'maxDevices': maxDevices,
+      'deviceIds': deviceIds,
+      'extraFeatures': [for (final f in extraFeatures) f.name],
+    }),
+  );
 
   License withSignature(String sig) => License(
-      licenseId: licenseId,
-      edition: edition,
-      licensee: licensee,
-      issuedAt: issuedAt,
-      expiresAt: expiresAt,
-      maxDevices: maxDevices,
-      deviceIds: deviceIds,
-      extraFeatures: extraFeatures,
-      signature: sig);
+    licenseId: licenseId,
+    edition: edition,
+    licensee: licensee,
+    issuedAt: issuedAt,
+    expiresAt: expiresAt,
+    maxDevices: maxDevices,
+    deviceIds: deviceIds,
+    extraFeatures: extraFeatures,
+    signature: sig,
+  );
 
   Map<String, Object?> toJson() => {
-        'product': product,
-        'licenseId': licenseId,
-        'edition': edition.name,
-        'licensee': licensee,
-        'issuedAt': issuedAt,
-        'expiresAt': expiresAt,
-        'maxDevices': maxDevices,
-        'deviceIds': deviceIds,
-        'extraFeatures': [for (final f in extraFeatures) f.name],
-        'signature': signature,
-      };
+    'product': product,
+    'licenseId': licenseId,
+    'edition': edition.name,
+    'licensee': licensee,
+    'issuedAt': issuedAt,
+    'expiresAt': expiresAt,
+    'maxDevices': maxDevices,
+    'deviceIds': deviceIds,
+    'extraFeatures': [for (final f in extraFeatures) f.name],
+    'signature': signature,
+  };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
 
@@ -130,13 +129,12 @@ class License {
         deviceIds: (j['deviceIds'] as List?)?.cast<String>() ?? const [],
         extraFeatures: [
           for (final f in (j['extraFeatures'] as List? ?? const []))
-            Feature.values.byName(f as String)
+            Feature.values.byName(f as String),
         ],
         signature: j['signature'] as String? ?? '',
       );
     } on Object catch (e) {
-      throw AnatechException(
-          AnatechErrorCode.formatError, 'Invalid license file', cause: e);
+      throw AnatechException(AnatechErrorCode.formatError, 'Invalid license file', cause: e);
     }
   }
 }
@@ -156,18 +154,19 @@ class Entitlements {
 
   static const communityContainerLimit = 3;
 
-  static final community =
-      Entitlements(LicenseStatus.none, null, Edition.community, const {});
+  static final community = Entitlements(LicenseStatus.none, null, Edition.community, const {});
 
   bool allows(Feature f) => features.contains(f);
 
   /// Throws [AnatechErrorCode.licenseRequired] when [f] is not allowed.
   void require(Feature f) {
     if (!allows(f)) {
-      throw AnatechException(AnatechErrorCode.licenseRequired,
-          'This feature (${f.name}) requires an ANATECH license. Your data '
-          'remains fully accessible and exportable.',
-          details: {'feature': f.name, 'status': status.name});
+      throw AnatechException(
+        AnatechErrorCode.licenseRequired,
+        'This feature (${f.name}) requires an ANATECH license. Your data '
+        'remains fully accessible and exportable.',
+        details: {'feature': f.name, 'status': status.name},
+      );
     }
   }
 }
@@ -183,16 +182,19 @@ class LicenseVerifier {
   Future<bool> verifySignature(License l) async {
     if (l.signature.isEmpty) return false;
     try {
-      return await Ed25519().verify(l.payload(),
-          signature: Signature(base64Decode(l.signature),
-              publicKey: SimplePublicKey(publicKey, type: KeyPairType.ed25519)));
+      return await Ed25519().verify(
+        l.payload(),
+        signature: Signature(
+          base64Decode(l.signature),
+          publicKey: SimplePublicKey(publicKey, type: KeyPairType.ed25519),
+        ),
+      );
     } on FormatException {
       return false;
     }
   }
 
-  Future<Entitlements> evaluate(License? l,
-      {required String deviceId, DateTime? now}) async {
+  Future<Entitlements> evaluate(License? l, {required String deviceId, DateTime? now}) async {
     if (l == null) return Entitlements.community;
     if (!await verifySignature(l)) {
       return Entitlements(LicenseStatus.invalidSignature, l, Edition.community, const {});
@@ -205,12 +207,14 @@ class LicenseVerifier {
       // Expired: premium features stop; data access never does.
       return Entitlements(LicenseStatus.expired, l, Edition.community, const {});
     }
-    return Entitlements(LicenseStatus.valid, l, l.edition,
-        {..._editionFeatures[l.edition]!, ...l.extraFeatures});
+    return Entitlements(LicenseStatus.valid, l, l.edition, {
+      ..._editionFeatures[l.edition]!,
+      ...l.extraFeatures,
+    });
   }
 }
 
-/// Issuer side (used by the offline `tools/license_issuer.dart`, never shipped
+/// Issuer side (used by the offline `tool/license_issuer.dart`, never shipped
 /// inside the application with a private key).
 class LicenseIssuer {
   static Future<({List<int> publicKey, List<int> privateKey})> generateKeyPair() async {

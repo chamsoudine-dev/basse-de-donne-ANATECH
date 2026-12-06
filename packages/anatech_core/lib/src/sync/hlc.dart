@@ -24,8 +24,7 @@ class Hlc implements Comparable<Hlc> {
     if (a < 0 || b < 0) {
       throw AnatechException(AnatechErrorCode.sync, 'Invalid HLC "$s"');
     }
-    return Hlc(int.parse(s.substring(0, a)), int.parse(s.substring(a + 1, b)),
-        s.substring(b + 1));
+    return Hlc(int.parse(s.substring(0, a)), int.parse(s.substring(a + 1, b)), s.substring(b + 1));
   }
 
   @override
@@ -48,8 +47,8 @@ class Hlc implements Comparable<Hlc> {
 
 class HlcClock {
   HlcClock(this.node, {int Function()? now, Hlc? last})
-      : _now = now ?? (() => DateTime.now().toUtc().millisecondsSinceEpoch),
-        _last = last ?? Hlc(0, 0, node);
+    : _now = now ?? (() => DateTime.now().toUtc().millisecondsSinceEpoch),
+      _last = last ?? Hlc(0, 0, node);
 
   final String node;
   final int Function() _now;
@@ -72,9 +71,11 @@ class HlcClock {
   Hlc receive(Hlc remote) {
     final wall = _now();
     if (remote.millis - wall > Hlc.maxDrift.inMilliseconds) {
-      throw AnatechException(AnatechErrorCode.sync,
-          'Remote clock is too far in the future (${remote.millis - wall} ms)',
-          details: {'remote': remote.toString()});
+      throw AnatechException(
+        AnatechErrorCode.sync,
+        'Remote clock is too far in the future (${remote.millis - wall} ms)',
+        details: {'remote': remote.toString()},
+      );
     }
     final m = [wall, _last.millis, remote.millis].reduce((a, b) => a > b ? a : b);
     int c;

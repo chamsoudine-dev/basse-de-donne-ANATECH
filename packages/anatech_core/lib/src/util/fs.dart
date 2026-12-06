@@ -28,9 +28,12 @@ AnatechException ioError(String message, FileSystemException e) {
   final code = e.osError?.errorCode;
   // ENOSPC (28 on Linux/Android) / ERROR_DISK_FULL (112 on Windows).
   final full = code == 28 || code == 112 || code == 39;
-  return AnatechException(AnatechErrorCode.io,
-      full ? 'Insufficient disk space: $message' : '$message: ${e.message}',
-      cause: e, details: {'path': e.path, if (full) 'diskFull': true});
+  return AnatechException(
+    AnatechErrorCode.io,
+    full ? 'Insufficient disk space: $message' : '$message: ${e.message}',
+    cause: e,
+    details: {'path': e.path, if (full) 'diskFull': true},
+  );
 }
 
 /// Streaming SHA-256 of a file (constant memory).

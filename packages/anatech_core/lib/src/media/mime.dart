@@ -1,9 +1,15 @@
 import 'package:path/path.dart' as p;
 
 const _mimes = {
-  'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
-  'gif': 'image/gif', 'webp': 'image/webp', 'bmp': 'image/bmp',
-  'heic': 'image/heic', 'svg': 'image/svg+xml', 'tif': 'image/tiff',
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'png': 'image/png',
+  'gif': 'image/gif',
+  'webp': 'image/webp',
+  'bmp': 'image/bmp',
+  'heic': 'image/heic',
+  'svg': 'image/svg+xml',
+  'tif': 'image/tiff',
   'tiff': 'image/tiff',
   'pdf': 'application/pdf',
   'doc': 'application/msword',
@@ -14,21 +20,34 @@ const _mimes = {
   'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'odt': 'application/vnd.oasis.opendocument.text',
   'ods': 'application/vnd.oasis.opendocument.spreadsheet',
-  'txt': 'text/plain', 'csv': 'text/csv', 'json': 'application/json',
-  'xml': 'application/xml', 'md': 'text/markdown', 'rtf': 'application/rtf',
+  'txt': 'text/plain',
+  'csv': 'text/csv',
+  'json': 'application/json',
+  'xml': 'application/xml',
+  'md': 'text/markdown',
+  'rtf': 'application/rtf',
   'html': 'text/html',
-  'mp3': 'audio/mpeg', 'wav': 'audio/wav', 'ogg': 'audio/ogg',
-  'm4a': 'audio/mp4', 'aac': 'audio/aac', 'opus': 'audio/opus',
-  'mp4': 'video/mp4', 'mov': 'video/quicktime', 'avi': 'video/x-msvideo',
-  'mkv': 'video/x-matroska', 'webm': 'video/webm', '3gp': 'video/3gpp',
-  'zip': 'application/zip', 'rar': 'application/vnd.rar',
-  '7z': 'application/x-7z-compressed', 'tar': 'application/x-tar',
+  'mp3': 'audio/mpeg',
+  'wav': 'audio/wav',
+  'ogg': 'audio/ogg',
+  'm4a': 'audio/mp4',
+  'aac': 'audio/aac',
+  'opus': 'audio/opus',
+  'mp4': 'video/mp4',
+  'mov': 'video/quicktime',
+  'avi': 'video/x-msvideo',
+  'mkv': 'video/x-matroska',
+  'webm': 'video/webm',
+  '3gp': 'video/3gpp',
+  'zip': 'application/zip',
+  'rar': 'application/vnd.rar',
+  '7z': 'application/x-7z-compressed',
+  'tar': 'application/x-tar',
   'gz': 'application/gzip',
 };
 
 String mimeFromName(String name) =>
-    _mimes[p.extension(name).toLowerCase().replaceAll('.', '')] ??
-    'application/octet-stream';
+    _mimes[p.extension(name).toLowerCase().replaceAll('.', '')] ?? 'application/octet-stream';
 
 /// Storage category (sub-folder of media/).
 String categoryOf(String mime) {
@@ -36,8 +55,11 @@ String categoryOf(String mime) {
   if (mime.startsWith('audio/')) return 'audio';
   if (mime.startsWith('video/')) return 'video';
   if (const {
-    'application/zip', 'application/vnd.rar', 'application/x-7z-compressed',
-    'application/x-tar', 'application/gzip'
+    'application/zip',
+    'application/vnd.rar',
+    'application/x-7z-compressed',
+    'application/x-tar',
+    'application/gzip',
   }.contains(mime)) {
     return 'archives';
   }
@@ -58,8 +80,7 @@ bool _starts(List<int> h, List<int> sig, [int at = 0]) {
 String? sniffSignature(List<int> h) {
   if (_starts(h, [0x4D, 0x5A])) return 'executable'; // MZ (Windows PE)
   if (_starts(h, [0x7F, 0x45, 0x4C, 0x46])) return 'executable'; // ELF
-  if (_starts(h, [0xCA, 0xFE, 0xBA, 0xBE]) ||
-      _starts(h, [0xCF, 0xFA, 0xED, 0xFE])) {
+  if (_starts(h, [0xCA, 0xFE, 0xBA, 0xBE]) || _starts(h, [0xCF, 0xFA, 0xED, 0xFE])) {
     return 'executable'; // Mach-O
   }
   if (_starts(h, [0x25, 0x50, 0x44, 0x46])) return 'application/pdf';

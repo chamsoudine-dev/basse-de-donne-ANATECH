@@ -13,54 +13,98 @@ class RealEstateApp {
 
   static Future<RealEstateApp> setup(Anatech anatech, {String? directory}) async {
     final db = await anatech.createDatabase('Immobilier', directory: directory);
-    await db.createTable(TableDef('proprietaires', columns: const [
-      ColumnDef('nom', FieldType.text, required: true),
-      ColumnDef('telephone', FieldType.text),
-    ]));
-    await db.createTable(TableDef('biens', columns: const [
-      ColumnDef('reference', FieldType.text, required: true, unique: true),
-      ColumnDef('type', FieldType.text,
-          required: true, allowedValues: ['appartement', 'villa', 'terrain', 'bureau', 'magasin']),
-      ColumnDef('ville', FieldType.text, required: true),
-      ColumnDef('quartier', FieldType.text),
-      ColumnDef('loyer_mensuel', FieldType.decimal, scale: 0),
-      ColumnDef('proprietaire', FieldType.uuid,
-          required: true, references: ForeignKey('proprietaires')),
-      ColumnDef('titre_foncier', FieldType.fileRef),
-      ColumnDef('caracteristiques', FieldType.json),
-    ], indexes: const [
-      IndexDef('par_ville', ['ville', 'quartier'])
-    ]));
-    await db.createTable(TableDef('locataires', columns: const [
-      ColumnDef('nom', FieldType.text, required: true),
-      ColumnDef('piece_identite', FieldType.text),
-    ]));
-    await db.createTable(TableDef('baux', columns: const [
-      ColumnDef('bien', FieldType.uuid, required: true, references: ForeignKey('biens')),
-      ColumnDef('locataire', FieldType.uuid, required: true, references: ForeignKey('locataires')),
-      ColumnDef('debut', FieldType.date, required: true),
-      ColumnDef('fin', FieldType.date),
-      ColumnDef('loyer', FieldType.decimal, scale: 0, required: true),
-    ]));
-    await db.createTable(TableDef('paiements',
+    await db.createTable(
+      TableDef(
+        'proprietaires',
+        columns: const [
+          ColumnDef('nom', FieldType.text, required: true),
+          ColumnDef('telephone', FieldType.text),
+        ],
+      ),
+    );
+    await db.createTable(
+      TableDef(
+        'biens',
+        columns: const [
+          ColumnDef('reference', FieldType.text, required: true, unique: true),
+          ColumnDef(
+            'type',
+            FieldType.text,
+            required: true,
+            allowedValues: ['appartement', 'villa', 'terrain', 'bureau', 'magasin'],
+          ),
+          ColumnDef('ville', FieldType.text, required: true),
+          ColumnDef('quartier', FieldType.text),
+          ColumnDef('loyer_mensuel', FieldType.decimal, scale: 0),
+          ColumnDef(
+            'proprietaire',
+            FieldType.uuid,
+            required: true,
+            references: ForeignKey('proprietaires'),
+          ),
+          ColumnDef('titre_foncier', FieldType.fileRef),
+          ColumnDef('caracteristiques', FieldType.json),
+        ],
+        indexes: const [
+          IndexDef('par_ville', ['ville', 'quartier']),
+        ],
+      ),
+    );
+    await db.createTable(
+      TableDef(
+        'locataires',
+        columns: const [
+          ColumnDef('nom', FieldType.text, required: true),
+          ColumnDef('piece_identite', FieldType.text),
+        ],
+      ),
+    );
+    await db.createTable(
+      TableDef(
+        'baux',
+        columns: const [
+          ColumnDef('bien', FieldType.uuid, required: true, references: ForeignKey('biens')),
+          ColumnDef(
+            'locataire',
+            FieldType.uuid,
+            required: true,
+            references: ForeignKey('locataires'),
+          ),
+          ColumnDef('debut', FieldType.date, required: true),
+          ColumnDef('fin', FieldType.date),
+          ColumnDef('loyer', FieldType.decimal, scale: 0, required: true),
+        ],
+      ),
+    );
+    await db.createTable(
+      TableDef(
+        'paiements',
         conflictPolicy: ConflictPolicy.manual,
         columns: const [
-          ColumnDef('bail', FieldType.uuid,
-              required: true, references: ForeignKey('baux', onDelete: OnDelete.restrict)),
+          ColumnDef(
+            'bail',
+            FieldType.uuid,
+            required: true,
+            references: ForeignKey('baux', onDelete: OnDelete.restrict),
+          ),
           ColumnDef('mois', FieldType.text, required: true),
           ColumnDef('montant', FieldType.decimal, scale: 0, required: true, minValue: 0),
           ColumnDef('date_paiement', FieldType.date, required: true),
         ],
         indexes: const [
-          IndexDef('un_par_mois', ['bail', 'mois'], unique: true)
-        ]));
+          IndexDef('un_par_mois', ['bail', 'mois'], unique: true),
+        ],
+      ),
+    );
     return RealEstateApp(db);
   }
 
   /// Rent status of a lease for a month.
   Future<String> rentStatus(String leaseId, String month) async {
-    final paid = await db.query('paiements',
-        Query(where: [Filter.eq('bail', leaseId), Filter.eq('mois', month)]));
+    final paid = await db.query(
+      'paiements',
+      Query(where: [Filter.eq('bail', leaseId), Filter.eq('mois', month)]),
+    );
     return paid.records.isEmpty ? 'impayé' : 'payé';
   }
 

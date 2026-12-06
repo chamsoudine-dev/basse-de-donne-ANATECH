@@ -9,6 +9,7 @@ import '../engine/query.dart';
 import '../engine/schema.dart';
 import '../engine/types.dart';
 import '../errors.dart';
+import '../util/text_writer.dart';
 import 'csv.dart';
 import 'xlsx.dart';
 
@@ -27,9 +28,9 @@ class ExportEngine {
   static const jsonVersion = 1;
 
   static List<String> _headers(TableDef def, bool withSystem) => [
-        if (withSystem) ...['_id', '_version', '_created_at', '_updated_at'],
-        for (final c in def.columns) c.name,
-      ];
+    if (withSystem) ...['_id', '_version', '_created_at', '_updated_at'],
+    for (final c in def.columns) c.name,
+  ];
 
   static Object? _xlsxValue(ColumnDef c, Object? v) {
     if (v == null) return null;
@@ -60,37 +61,48 @@ class ExportEngine {
   static Object? _jsonValue(ColumnDef c, Object? v) =>
       v is List<int> && c.type == FieldType.blob ? base64Encode(v) : v;
 
-  static List<Object?> _row(TableDef def, Record r, bool withSystem,
-          Object? Function(ColumnDef, Object?) conv) =>
-      [
-        if (withSystem) ...[r.id, r.version, r.createdAt, r.updatedAt],
-        for (final c in def.columns) conv(c, r[c.name]),
-      ];
+  static List<Object?> _row(
+    TableDef def,
+    Record r,
+    bool withSystem,
+    Object? Function(ColumnDef, Object?) conv,
+  ) => [
+    if (withSystem) ...[r.id, r.version, r.createdAt, r.updatedAt],
+    for (final c in def.columns) conv(c, r[c.name]),
+  ];
 
   /// Exports one table (optionally filtered) to CSV, XLSX or JSON.
   static Future<ExportResult> exportTable(
-      AnatechDatabase db, String table, String path, ExportFormat format,
-      {List<Filter> where = const [],
-      bool includeSystemColumns = true,
-      String csvDelimiter = ',',
-      bool protectFormulas = true}) async {
+    AnatechDatabase db,
+    String table,
+    String path,
+    ExportFormat format, {
+    List<Filter> where = const [],
+    bool includeSystemColumns = true,
+    String csvDelimiter = ',',
+    bool protectFormulas = true,
+  }) async {
     final def = db.table(table);
     var n = 0;
     Directory(p.dirname(path)).createSync(recursive: true);
     switch (format) {
       case ExportFormat.csv:
-        final sink = File(path).openWrite();
+        final sink = SyncTextWriter(path);
         try {
-          Csv.write(sink, [_headers(def, includeSystemColumns)],
-              delimiter: csvDelimiter);
+          Csv.write(sink, [_headers(def, includeSystemColumns)], delimiter: csvDelimiter);
           for (final r in db.scan(table, where: where)) {
-            sink.write(Csv.encodeRow(_row(def, r, includeSystemColumns, _textValue),
-                delimiter: csvDelimiter, protectFormulas: protectFormulas));
+            sink.write(
+              Csv.encodeRow(
+                _row(def, r, includeSystemColumns, _textValue),
+                delimiter: csvDelimiter,
+                protectFormulas: protectFormulas,
+              ),
+            );
             sink.write('\r\n');
             n++;
           }
         } finally {
-          await sink.close();
+          sink.close();
         }
       case ExportFormat.xlsx:
         final w = XlsxWriter(path)..beginSheet(def.label ?? table);
@@ -101,26 +113,28 @@ class ExportEngine {
         }
         await w.close();
       case ExportFormat.json:
-        final sink = File(path).openWrite();
+        final sink = SyncTextWriter(path);
         try {
           sink.write('[');
           for (final r in db.scan(table, where: where)) {
             if (n > 0) sink.write(',');
             sink.write('\n');
-            sink.write(jsonEncode({
-              if (includeSystemColumns) ...{
-                '_id': r.id,
-                '_version': r.version,
-                '_created_at': r.createdAt,
-                '_updated_at': r.updatedAt,
-              },
-              for (final c in def.columns) c.name: _jsonValue(c, r[c.name]),
-            }));
+            sink.write(
+              jsonEncode({
+                if (includeSystemColumns) ...{
+                  '_id': r.id,
+                  '_version': r.version,
+                  '_created_at': r.createdAt,
+                  '_updated_at': r.updatedAt,
+                },
+                for (final c in def.columns) c.name: _jsonValue(c, r[c.name]),
+              }),
+            );
             n++;
           }
           sink.write('\n]\n');
         } finally {
-          await sink.close();
+          sink.close();
         }
     }
     db.audit('export.table', table, {'format': format.name, 'rows': n});
@@ -131,20 +145,38 @@ class ExportEngine {
   /// JSON (schema with relations + data, re-importable with
   /// [importDatabaseJson]).
   static Future<ExportResult> exportDatabase(
-      AnatechDatabase db, String path, ExportFormat format) async {
+    AnatechDatabase db,
+    String path,
+    ExportFormat format,
+  ) async {
     final tables = orderByDependencies(db.tables);
     var rows = 0;
     Directory(p.dirname(path)).createSync(recursive: true);
     if (format == ExportFormat.xlsx) {
       final w = XlsxWriter(path);
       w.beginSheet('_schema');
-      w.addRow(['table', 'column', 'type', 'required', 'unique', 'references', 'on_delete', 'scale'],
-          header: true);
+      w.addRow([
+        'table',
+        'column',
+        'type',
+        'required',
+        'unique',
+        'references',
+        'on_delete',
+        'scale',
+      ], header: true);
       for (final t in tables) {
         for (final c in t.columns) {
-          w.addRow([t.name, c.name, c.type.name, c.required, c.unique,
-            c.references?.table, c.references?.onDelete.name,
-            c.type == FieldType.decimal ? c.scale : null]);
+          w.addRow([
+            t.name,
+            c.name,
+            c.type.name,
+            c.required,
+            c.unique,
+            c.references?.table,
+            c.references?.onDelete.name,
+            c.type == FieldType.decimal ? c.scale : null,
+          ]);
         }
       }
       for (final t in tables) {
@@ -157,10 +189,12 @@ class ExportEngine {
       }
       await w.close();
     } else if (format == ExportFormat.json) {
-      final sink = File(path).openWrite();
+      final sink = SyncTextWriter(path);
       try {
-        sink.write('{"format":"$jsonFormat","version":$jsonVersion,'
-            '"exportedAt":${jsonEncode(nowIso())},"schema":');
+        sink.write(
+          '{"format":"$jsonFormat","version":$jsonVersion,'
+          '"exportedAt":${jsonEncode(nowIso())},"schema":',
+        );
         sink.write(jsonEncode([for (final t in tables) t.toJson()]));
         sink.write(',"data":{');
         var first = true;
@@ -172,17 +206,19 @@ class ExportEngine {
           for (final r in db.scan(t.name)) {
             if (n++ > 0) sink.write(',');
             sink.write('\n');
-            sink.write(jsonEncode({
-              '_id': r.id,
-              for (final c in t.columns) c.name: _jsonValue(c, r[c.name]),
-            }));
+            sink.write(
+              jsonEncode({
+                '_id': r.id,
+                for (final c in t.columns) c.name: _jsonValue(c, r[c.name]),
+              }),
+            );
             rows++;
           }
           sink.write(']');
         }
         sink.write('}}\n');
       } finally {
-        await sink.close();
+        sink.close();
       }
     } else {
       invalidArg('Use exportTable for CSV (one file per table)');
@@ -192,13 +228,15 @@ class ExportEngine {
   }
 
   /// Exports every table as one CSV file in [directory].
-  static Future<ExportResult> exportDatabaseCsv(
-      AnatechDatabase db, String directory) async {
+  static Future<ExportResult> exportDatabaseCsv(AnatechDatabase db, String directory) async {
     var rows = 0;
     for (final t in db.tables) {
       rows += (await exportTable(
-              db, t.name, p.join(directory, '${t.name}.csv'), ExportFormat.csv))
-          .rows;
+        db,
+        t.name,
+        p.join(directory, '${t.name}.csv'),
+        ExportFormat.csv,
+      )).rows;
     }
     return ExportResult(directory, rows, db.tables.length);
   }
@@ -213,9 +251,7 @@ class ExportEngine {
     if ((j['version'] as int) > jsonVersion) {
       throw AnatechException(AnatechErrorCode.unsupportedVersion, 'Export is too new');
     }
-    final schema = [
-      for (final t in (j['schema'] as List)) TableDef.fromJson((t as Map).cast())
-    ];
+    final schema = [for (final t in (j['schema'] as List)) TableDef.fromJson((t as Map).cast())];
     final data = (j['data'] as Map).cast<String, Object?>();
     var n = 0;
     db.transaction(() {
@@ -260,8 +296,7 @@ class ExportEngine {
 
   /// Copies the files linked to records of [table] into
   /// `<directory>/<table>/<recordId>/`.
-  static Future<int> exportMedia(
-      AfdbContainer c, String table, String directory) async {
+  static Future<int> exportMedia(AfdbContainer c, String table, String directory) async {
     var n = 0;
     for (final r in c.db.scan(table)) {
       for (final f in c.files.filesOf(table, r.id)) {

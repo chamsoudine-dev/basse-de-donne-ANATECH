@@ -70,16 +70,17 @@ class AfdbContainer {
   }
 
   /// Creates a new container at [path] (".afdb" is appended if missing).
-  static AfdbContainer create(String path,
-      {required String name,
-      required String deviceId,
-      String? encryptionKey,
-      String description = ''}) {
+  static AfdbContainer create(
+    String path, {
+    required String name,
+    required String deviceId,
+    String? encryptionKey,
+    String description = '',
+  }) {
     final dirPath = normalize(path);
     final d = Directory(dirPath);
     if (d.existsSync()) {
-      throw AnatechException(
-          AnatechErrorCode.alreadyExists, 'Container already exists: $dirPath');
+      throw AnatechException(AnatechErrorCode.alreadyExists, 'Container already exists: $dirPath');
     }
     // Build in a sibling temp directory, then rename: no half-created
     // container is ever visible under the final name.
@@ -98,10 +99,12 @@ class AfdbContainer {
         updatedAt: now,
         encrypted: encryptionKey != null && encryptionKey.isNotEmpty,
       );
-      final db = AnatechDatabase.open(p.join(tmp.path, dbFile),
-          deviceId: deviceId,
-          options: OpenOptions(encryptionKey: encryptionKey),
-          create: true);
+      final db = AnatechDatabase.open(
+        p.join(tmp.path, dbFile),
+        deviceId: deviceId,
+        options: OpenOptions(encryptionKey: encryptionKey),
+        create: true,
+      );
       db.transaction(() {
         db.setMeta('container.id', m.containerId);
         db.audit('container.create', name, {'encrypted': m.encrypted});
@@ -120,25 +123,30 @@ class AfdbContainer {
   }
 
   /// Opens an existing container and takes an exclusive lock on it.
-  static AfdbContainer open(String path,
-      {required String deviceId,
-      String? encryptionKey,
-      bool readOnly = false,
-      int cacheCapacity = 2000}) {
+  static AfdbContainer open(
+    String path, {
+    required String deviceId,
+    String? encryptionKey,
+    bool readOnly = false,
+    int cacheCapacity = 2000,
+  }) {
     final dirPath = normalize(path);
     if (!Directory(dirPath).existsSync()) {
-      throw AnatechException(
-          AnatechErrorCode.notFound, 'Container not found: $dirPath');
+      throw AnatechException(AnatechErrorCode.notFound, 'Container not found: $dirPath');
     }
     final manifest = Manifest.read(dirPath);
     if (manifest.encrypted && (encryptionKey == null || encryptionKey.isEmpty)) {
-      throw AnatechException(AnatechErrorCode.wrongKey,
-          'Container "${manifest.name}" is encrypted: a key is required');
+      throw AnatechException(
+        AnatechErrorCode.wrongKey,
+        'Container "${manifest.name}" is encrypted: a key is required',
+      );
     }
     final key = _canonical(dirPath);
     if (_openPaths.contains(key)) {
-      throw AnatechException(AnatechErrorCode.locked,
-          'Container is already open in this application');
+      throw AnatechException(
+        AnatechErrorCode.locked,
+        'Container is already open in this application',
+      );
     }
     RandomAccessFile? lock;
     if (!readOnly) {
@@ -149,18 +157,23 @@ class AfdbContainer {
       if (!readOnly && !d.existsSync()) d.createSync();
     }
     try {
-      final db = AnatechDatabase.open(p.join(dirPath, dbFile),
-          deviceId: deviceId,
-          options: OpenOptions(
-              encryptionKey: encryptionKey,
-              readOnly: readOnly,
-              cacheCapacity: cacheCapacity));
+      final db = AnatechDatabase.open(
+        p.join(dirPath, dbFile),
+        deviceId: deviceId,
+        options: OpenOptions(
+          encryptionKey: encryptionKey,
+          readOnly: readOnly,
+          cacheCapacity: cacheCapacity,
+        ),
+      );
       final storedId = db.getMeta('container.id');
       if (storedId != null && storedId != manifest.containerId) {
         db.close();
-        throw AnatechException(AnatechErrorCode.corrupted,
-            'manifest.json does not belong to this database '
-            '(container id mismatch)');
+        throw AnatechException(
+          AnatechErrorCode.corrupted,
+          'manifest.json does not belong to this database '
+          '(container id mismatch)',
+        );
       }
       _openPaths.add(key);
       final c = AfdbContainer._(dirPath, manifest, db, lock);
@@ -187,8 +200,10 @@ class AfdbContainer {
       raf.lockSync(FileLock.exclusive);
     } on FileSystemException {
       raf.closeSync();
-      throw AnatechException(AnatechErrorCode.locked,
-          'Container is open in another application or process');
+      throw AnatechException(
+        AnatechErrorCode.locked,
+        'Container is open in another application or process',
+      );
     }
     return raf;
   }
@@ -286,14 +301,12 @@ class AfdbContainer {
     try {
       final ic = check.select('PRAGMA integrity_check').first.values.first;
       if (ic != 'ok') {
-        throw AnatechException(
-            AnatechErrorCode.corrupted, 'Re-keyed copy failed integrity check');
+        throw AnatechException(AnatechErrorCode.corrupted, 'Re-keyed copy failed integrity check');
       }
     } finally {
       check.close();
     }
-    db.transaction(() => db.audit('security.rekey', name,
-        {'encrypted': target != null}));
+    db.transaction(() => db.audit('security.rekey', name, {'encrypted': target != null}));
     db.close();
     final live = File(databasePath);
     final old = '$databasePath.pre-rekey';
@@ -317,8 +330,7 @@ class AfdbContainer {
     final src = normalize(source);
     final dst = normalize(destination);
     if (Directory(dst).existsSync()) {
-      throw AnatechException(
-          AnatechErrorCode.alreadyExists, 'Destination exists: $dst');
+      throw AnatechException(AnatechErrorCode.alreadyExists, 'Destination exists: $dst');
     }
     _requireClosed(src);
     final tmp = Directory('$dst.copying');
@@ -339,8 +351,7 @@ class AfdbContainer {
     final src = normalize(source);
     final dst = normalize(destination);
     if (Directory(dst).existsSync()) {
-      throw AnatechException(
-          AnatechErrorCode.alreadyExists, 'Destination exists: $dst');
+      throw AnatechException(AnatechErrorCode.alreadyExists, 'Destination exists: $dst');
     }
     _requireClosed(src);
     try {
@@ -362,8 +373,10 @@ class AfdbContainer {
     final dirPath = normalize(path);
     final m = Manifest.read(dirPath);
     if (confirmName != m.name) {
-      throw AnatechException(AnatechErrorCode.confirmationRequired,
-          'Type the exact container name to confirm deletion');
+      throw AnatechException(
+        AnatechErrorCode.confirmationRequired,
+        'Type the exact container name to confirm deletion',
+      );
     }
     _requireClosed(dirPath);
     Directory(dirPath).deleteSync(recursive: true);
@@ -371,8 +384,7 @@ class AfdbContainer {
 
   static void _requireClosed(String dirPath) {
     if (_openPaths.contains(_canonical(dirPath))) {
-      throw AnatechException(
-          AnatechErrorCode.locked, 'Close the container first');
+      throw AnatechException(AnatechErrorCode.locked, 'Close the container first');
     }
     final lockFile = File(p.join(dirPath, '.lock'));
     if (lockFile.existsSync()) {
@@ -381,8 +393,7 @@ class AfdbContainer {
         raf.lockSync(FileLock.exclusive);
         raf.unlockSync();
       } on FileSystemException {
-        throw AnatechException(AnatechErrorCode.locked,
-            'Container is open in another application');
+        throw AnatechException(AnatechErrorCode.locked, 'Container is open in another application');
       } finally {
         raf.closeSync();
       }

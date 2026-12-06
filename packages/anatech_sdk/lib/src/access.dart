@@ -23,24 +23,32 @@ class Role {
   }
 
   Map<String, Object?> toJson() => {
-        'name': name,
-        'grants': {
-          for (final e in grants.entries) e.key: [for (final p in e.value) p.name]
-        },
-      };
+    'name': name,
+    'grants': {
+      for (final e in grants.entries) e.key: [for (final p in e.value) p.name],
+    },
+  };
 
   factory Role.fromJson(Map<String, Object?> j) => Role(j['name'] as String, {
-        for (final e in (j['grants'] as Map).entries)
-          e.key as String: {
-            for (final p in (e.value as List)) Permission.values.byName(p as String)
-          }
-      });
-
-  static const admin = Role('admin', {'*': {Permission.admin}});
-  static const editor = Role('editor', {
-    '*': {Permission.read, Permission.insert, Permission.update, Permission.delete, Permission.export}
+    for (final e in (j['grants'] as Map).entries)
+      e.key as String: {for (final p in (e.value as List)) Permission.values.byName(p as String)},
   });
-  static const viewer = Role('viewer', {'*': {Permission.read}});
+
+  static const admin = Role('admin', {
+    '*': {Permission.admin},
+  });
+  static const editor = Role('editor', {
+    '*': {
+      Permission.read,
+      Permission.insert,
+      Permission.update,
+      Permission.delete,
+      Permission.export,
+    },
+  });
+  static const viewer = Role('viewer', {
+    '*': {Permission.read},
+  });
 }
 
 class LocalUser {
@@ -52,10 +60,18 @@ class LocalUser {
   final String passwordHash;
   final bool disabled;
 
-  Map<String, Object?> toJson() =>
-      {'username': username, 'role': role, 'hash': passwordHash, 'disabled': disabled};
-  factory LocalUser.fromJson(Map<String, Object?> j) => LocalUser(j['username'] as String,
-      j['role'] as String, j['hash'] as String, j['disabled'] as bool? ?? false);
+  Map<String, Object?> toJson() => {
+    'username': username,
+    'role': role,
+    'hash': passwordHash,
+    'disabled': disabled,
+  };
+  factory LocalUser.fromJson(Map<String, Object?> j) => LocalUser(
+    j['username'] as String,
+    j['role'] as String,
+    j['hash'] as String,
+    j['disabled'] as bool? ?? false,
+  );
 }
 
 /// Password hashing (PBKDF2-HMAC-SHA256, per-user random salt). Parameters
@@ -65,13 +81,18 @@ class PasswordHasher {
 
   static Future<String> hash(String password, {int iter = iterations}) async {
     if (password.length < 8) {
-      throw AnatechException(AnatechErrorCode.validationFailed,
-          'Password must contain at least 8 characters');
+      throw AnatechException(
+        AnatechErrorCode.validationFailed,
+        'Password must contain at least 8 characters',
+      );
     }
     final r = Random.secure();
     final salt = List<int>.generate(16, (_) => r.nextInt(256));
-    final key = await Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iter, bits: 256)
-        .deriveKeyFromPassword(password: password, nonce: salt);
+    final key = await Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iter,
+      bits: 256,
+    ).deriveKeyFromPassword(password: password, nonce: salt);
     final bytes = await key.extractBytes();
     return 'pbkdf2-sha256\$$iter\$${base64Encode(salt)}\$${base64Encode(bytes)}';
   }
@@ -80,8 +101,10 @@ class PasswordHasher {
     final parts = stored.split(r'$');
     if (parts.length != 4 || parts[0] != 'pbkdf2-sha256') return false;
     final key = await Pbkdf2(
-            macAlgorithm: Hmac.sha256(), iterations: int.parse(parts[1]), bits: 256)
-        .deriveKeyFromPassword(password: password, nonce: base64Decode(parts[2]));
+      macAlgorithm: Hmac.sha256(),
+      iterations: int.parse(parts[1]),
+      bits: 256,
+    ).deriveKeyFromPassword(password: password, nonce: base64Decode(parts[2]));
     final a = await key.extractBytes();
     final b = base64Decode(parts[3]);
     if (a.length != b.length) return false;
@@ -110,7 +133,7 @@ class AccessPolicy {
         ? <String, Role>{}
         : {
             for (final r in (jsonDecode(s) as List))
-              (r as Map)['name'] as String: Role.fromJson(r.cast())
+              (r as Map)['name'] as String: Role.fromJson(r.cast()),
           };
     return {'admin': Role.admin, 'editor': Role.editor, 'viewer': Role.viewer, ...custom};
   }
@@ -121,10 +144,13 @@ class AccessPolicy {
     }
     final all = roles()..[role.name] = role;
     _db.transaction(() {
-      _db.setMeta('auth.roles', jsonEncode([
-        for (final r in all.values)
-          if (!const {'admin', 'editor', 'viewer'}.contains(r.name)) r.toJson()
-      ]));
+      _db.setMeta(
+        'auth.roles',
+        jsonEncode([
+          for (final r in all.values)
+            if (!const {'admin', 'editor', 'viewer'}.contains(r.name)) r.toJson(),
+        ]),
+      );
       _db.audit('auth.role', role.name, role.toJson());
     });
   }
@@ -158,25 +184,24 @@ class AccessPolicy {
     _db.transaction(() {
       _saveUsers([
         for (final u in users())
-          u.username == username ? LocalUser(u.username, u.role, hash, u.disabled) : u
+          u.username == username ? LocalUser(u.username, u.role, hash, u.disabled) : u,
       ]);
       _db.audit('auth.user.password', username, const {});
     });
   }
 
   void setDisabled(String username, bool disabled) => _db.transaction(() {
-        _saveUsers([
-          for (final u in users())
-            u.username == username ? LocalUser(u.username, u.role, u.passwordHash, disabled) : u
-        ]);
-        _db.audit('auth.user.disabled', username, {'disabled': disabled});
-      });
+    _saveUsers([
+      for (final u in users())
+        u.username == username ? LocalUser(u.username, u.role, u.passwordHash, disabled) : u,
+    ]);
+    _db.audit('auth.user.disabled', username, {'disabled': disabled});
+  });
 
   Future<Session> login(String username, String password) async {
     final u = users().where((x) => x.username == username).firstOrNull;
     final ok = u != null && !u.disabled && await PasswordHasher.verify(password, u.passwordHash);
-    _db.transaction(() =>
-        _db.audit(ok ? 'auth.login' : 'auth.login.failed', username, const {}));
+    _db.transaction(() => _db.audit(ok ? 'auth.login' : 'auth.login.failed', username, const {}));
     if (!ok) {
       throw AnatechException(AnatechErrorCode.permissionDenied, 'Invalid credentials');
     }
@@ -191,9 +216,11 @@ class Session {
 
   void check(String? table, Permission p) {
     if (!role.allows(table, p)) {
-      throw AnatechException(AnatechErrorCode.permissionDenied,
-          '"$username" (${role.name}) may not ${p.name}${table == null ? '' : ' on $table'}',
-          details: {'permission': p.name, 'table': table});
+      throw AnatechException(
+        AnatechErrorCode.permissionDenied,
+        '"$username" (${role.name}) may not ${p.name}${table == null ? '' : ' on $table'}',
+        details: {'permission': p.name, 'table': table},
+      );
     }
   }
 }

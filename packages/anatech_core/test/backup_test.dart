@@ -61,18 +61,22 @@ void main() {
   });
 
   test('password-protected pack: unreadable without password', () {
-    final res = BackupEngine.createBackup(c, p.join(work.path, 'bk'),
-        options: const BackupOptions(password: 'S3cure!'));
+    final res = BackupEngine.createBackup(
+      c,
+      p.join(work.path, 'bk'),
+      options: const BackupOptions(password: 'S3cure!'),
+    );
     expect(res.encrypted, isTrue);
     final bytes = File(res.path).readAsBytesSync();
     expect(String.fromCharCodes(bytes.take(2)), isNot('PK'));
     expect(String.fromCharCodes(bytes.take(15)), isNot('SQLite format 3'));
     expect(() => BackupEngine.verifyPack(res.path), throwsCode(AnatechErrorCode.wrongKey));
-    expect(() => BackupEngine.verifyPack(res.path, password: 'bad'),
-        throwsCode(AnatechErrorCode.wrongKey));
+    expect(
+      () => BackupEngine.verifyPack(res.path, password: 'bad'),
+      throwsCode(AnatechErrorCode.wrongKey),
+    );
     expect(BackupEngine.verifyPack(res.path, password: 'S3cure!').ok, isTrue);
-    final restored =
-        BackupEngine.restore(res.path, p.join(work.path, 'r3'), password: 'S3cure!');
+    final restored = BackupEngine.restore(res.path, p.join(work.path, 'r3'), password: 'S3cure!');
     final r = AfdbContainer.open(restored, deviceId: deviceB);
     expect(r.db.count('products'), 100);
     r.close();
@@ -80,18 +84,29 @@ void main() {
 
   test('encrypted container backup needs the container key to restore', () {
     final d = tempDir();
-    final e = AfdbContainer.create(p.join(d.path, 'ENC'),
-        name: 'ENC', deviceId: deviceA, encryptionKey: 'ckey');
+    final e = AfdbContainer.create(
+      p.join(d.path, 'ENC'),
+      name: 'ENC',
+      deviceId: deviceA,
+      encryptionKey: 'ckey',
+    );
     createShopSchema(e.db);
     e.db.insert('customers', {'name': 'Secret'});
     final res = BackupEngine.createBackup(e, p.join(d.path, 'bk'));
     e.close();
-    expect(() => BackupEngine.restore(res.path, p.join(d.path, 'R')),
-        throwsCode(AnatechErrorCode.wrongKey));
-    expect(() => BackupEngine.restore(res.path, p.join(d.path, 'R'), encryptionKey: 'nope'),
-        throwsCode(AnatechErrorCode.wrongKey));
-    expect(Directory(p.join(d.path, 'R.afdb')).existsSync(), isFalse,
-        reason: 'failed restore leaves nothing behind');
+    expect(
+      () => BackupEngine.restore(res.path, p.join(d.path, 'R')),
+      throwsCode(AnatechErrorCode.wrongKey),
+    );
+    expect(
+      () => BackupEngine.restore(res.path, p.join(d.path, 'R'), encryptionKey: 'nope'),
+      throwsCode(AnatechErrorCode.wrongKey),
+    );
+    expect(
+      Directory(p.join(d.path, 'R.afdb')).existsSync(),
+      isFalse,
+      reason: 'failed restore leaves nothing behind',
+    );
     final ok = BackupEngine.restore(res.path, p.join(d.path, 'R'), encryptionKey: 'ckey');
     final r = AfdbContainer.open(ok, deviceId: deviceB, encryptionKey: 'ckey');
     expect(r.db.count('customers'), 1);
@@ -109,8 +124,10 @@ void main() {
     final bad = p.join(work.path, 'bad.afdbpack');
     File(bad).writeAsBytesSync(damaged);
     expect(BackupEngine.verifyPack(bad).ok, isFalse);
-    expect(() => BackupEngine.restore(bad, p.join(work.path, 'X')),
-        throwsA(isA<AnatechException>()));
+    expect(
+      () => BackupEngine.restore(bad, p.join(work.path, 'X')),
+      throwsA(isA<AnatechException>()),
+    );
     expect(Directory(p.join(work.path, 'X.afdb')).existsSync(), isFalse);
     // Truncated file.
     final trunc = p.join(work.path, 'trunc.afdbpack');
@@ -123,8 +140,10 @@ void main() {
     final d = tempDir();
     final existing = AfdbContainer.create(p.join(d.path, 'T'), name: 'T', deviceId: deviceA);
     existing.close();
-    expect(() => BackupEngine.restore(res.path, existing.path),
-        throwsCode(AnatechErrorCode.alreadyExists));
+    expect(
+      () => BackupEngine.restore(res.path, existing.path),
+      throwsCode(AnatechErrorCode.alreadyExists),
+    );
     BackupEngine.restore(res.path, existing.path, replaceExisting: true);
     final kept = d.listSync().map((e) => p.basename(e.path)).toList();
     expect(kept.any((n) => n.startsWith('T.afdb.before-restore-')), isTrue);
@@ -132,8 +151,11 @@ void main() {
   });
 
   test('backup without media; restored container reports missing files', () async {
-    final res = BackupEngine.createBackup(c, p.join(work.path, 'bk'),
-        options: const BackupOptions(includeMedia: false));
+    final res = BackupEngine.createBackup(
+      c,
+      p.join(work.path, 'bk'),
+      options: const BackupOptions(includeMedia: false),
+    );
     final restored = BackupEngine.restore(res.path, p.join(work.path, 'nm'));
     final r = AfdbContainer.open(restored, deviceId: deviceB);
     expect((await r.files.verify()).missing, hasLength(1));
@@ -141,8 +163,10 @@ void main() {
   });
 
   test('automatic policy: due detection and retention', () {
-    BackupEngine.setPolicy(c, BackupPolicy(enabled: true, intervalHours: 24, keep: 2,
-        directory: p.join(work.path, 'auto')));
+    BackupEngine.setPolicy(
+      c,
+      BackupPolicy(enabled: true, intervalHours: 24, keep: 2, directory: p.join(work.path, 'auto')),
+    );
     final t0 = DateTime.now().toUtc();
     expect(BackupEngine.runIfDue(c, now: t0), isNotNull);
     expect(BackupEngine.runIfDue(c, now: t0.add(const Duration(hours: 1))), isNull);
@@ -155,8 +179,11 @@ void main() {
   });
 
   test('async backup (isolate) produces a verified, restorable pack', () async {
-    final res = await BackupEngine.createBackupAsync(c, p.join(work.path, 'bka'),
-        options: const BackupOptions(password: 'pw'));
+    final res = await BackupEngine.createBackupAsync(
+      c,
+      p.join(work.path, 'bka'),
+      options: const BackupOptions(password: 'pw'),
+    );
     expect(res.verified, isTrue);
     expect(BackupEngine.verifyPack(res.path, password: 'pw').ok, isTrue);
     expect(BackupEngine.history(c).single.encrypted, isTrue);

@@ -37,11 +37,18 @@ class RecentDatabase {
   final String lastOpened;
   final bool encrypted;
   bool get exists => Directory(path).existsSync();
-  Map<String, Object?> toJson() =>
-      {'path': path, 'name': name, 'lastOpened': lastOpened, 'encrypted': encrypted};
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'name': name,
+    'lastOpened': lastOpened,
+    'encrypted': encrypted,
+  };
   factory RecentDatabase.fromJson(Map<String, Object?> j) => RecentDatabase(
-      j['path'] as String, j['name'] as String, j['lastOpened'] as String,
-      j['encrypted'] as bool? ?? false);
+    j['path'] as String,
+    j['name'] as String,
+    j['lastOpened'] as String,
+    j['encrypted'] as bool? ?? false,
+  );
 }
 
 /// Entry point of the ANATECH SDK.
@@ -103,14 +110,18 @@ class Anatech {
   Future<Entitlements> installLicense(String text) async {
     final key = config.licensePublicKey;
     if (key == null) {
-      throw AnatechException(AnatechErrorCode.invalidState,
-          'This build has no license verification key');
+      throw AnatechException(
+        AnatechErrorCode.invalidState,
+        'This build has no license verification key',
+      );
     }
     final l = License.decode(text);
     final e = await LicenseVerifier(key).evaluate(l, deviceId: deviceId);
     if (e.status == LicenseStatus.invalidSignature || e.status == LicenseStatus.wrongDevice) {
-      throw AnatechException(AnatechErrorCode.licenseRequired,
-          'License rejected (${e.status.name})');
+      throw AnatechException(
+        AnatechErrorCode.licenseRequired,
+        'License rejected (${e.status.name})',
+      );
     }
     _licenseFile.writeAsStringSync(text);
     _entitlements = e;
@@ -128,7 +139,7 @@ class Anatech {
     try {
       return [
         for (final r in (jsonDecode(_recentFile.readAsStringSync()) as List))
-          RecentDatabase.fromJson((r as Map).cast())
+          RecentDatabase.fromJson((r as Map).cast()),
       ];
     } on FormatException {
       return [];
@@ -149,36 +160,51 @@ class Anatech {
   void _checkContainerLimit() {
     if (_open.length >= Entitlements.communityContainerLimit &&
         !_entitlements.allows(Feature.unlimitedContainers)) {
-      throw AnatechException(AnatechErrorCode.licenseRequired,
-          'The Community edition opens up to ${Entitlements.communityContainerLimit} '
-          'databases at the same time. Close one, or upgrade.');
+      throw AnatechException(
+        AnatechErrorCode.licenseRequired,
+        'The Community edition opens up to ${Entitlements.communityContainerLimit} '
+        'databases at the same time. Close one, or upgrade.',
+      );
     }
   }
 
   /// Creates a database (`<directory>/<name>.afdb`).
-  Future<AnatechDb> createDatabase(String name,
-      {String? directory, String? encryptionKey, String description = ''}) async {
+  Future<AnatechDb> createDatabase(
+    String name, {
+    String? directory,
+    String? encryptionKey,
+    String description = '',
+  }) async {
     _checkContainerLimit();
     final safe = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     if (safe.isEmpty) invalidArg('Name must not be empty');
     final dir = directory ?? databasesDirectory;
     Directory(dir).createSync(recursive: true);
-    final c = AfdbContainer.create(p.join(dir, safe),
-        name: name.trim(),
-        deviceId: deviceId,
-        encryptionKey: encryptionKey,
-        description: description);
+    final c = AfdbContainer.create(
+      p.join(dir, safe),
+      name: name.trim(),
+      deviceId: deviceId,
+      encryptionKey: encryptionKey,
+      description: description,
+    );
     return _wrap(c);
   }
 
-  Future<AnatechDb> openDatabase(String path,
-      {String? encryptionKey, bool readOnly = false}) async {
+  Future<AnatechDb> openDatabase(
+    String path, {
+    String? encryptionKey,
+    bool readOnly = false,
+  }) async {
     final norm = AfdbContainer.normalize(path);
     final existing = _open[norm];
     if (existing != null && !existing.isClosed) return existing;
     _checkContainerLimit();
-    final c = AfdbContainer.open(norm,
-        deviceId: deviceId, encryptionKey: encryptionKey, readOnly: readOnly);
+    final c = AfdbContainer.open(
+      norm,
+      deviceId: deviceId,
+      encryptionKey: encryptionKey,
+      readOnly: readOnly,
+    );
     return _wrap(c);
   }
 
@@ -189,8 +215,7 @@ class Anatech {
     return db;
   }
 
-  List<AnatechDb> get openDatabases =>
-      _open.values.where((d) => !d.isClosed).toList();
+  List<AnatechDb> get openDatabases => _open.values.where((d) => !d.isClosed).toList();
 
   Future<ContainerInfo> inspect(String path) async => AfdbContainer.inspect(path);
 
@@ -202,18 +227,28 @@ class Anatech {
       Isolate.run(() => BackupEngine.readPackInfo(packPath, password: password));
 
   /// Restores a pack to [targetPath] (runs in a background isolate).
-  Future<String> restoreBackup(String packPath, String targetPath,
-      {String? password, String? encryptionKey, bool replaceExisting = false}) {
+  Future<String> restoreBackup(
+    String packPath,
+    String targetPath, {
+    String? password,
+    String? encryptionKey,
+    bool replaceExisting = false,
+  }) {
     final target = AfdbContainer.normalize(targetPath);
     if (_open[target] != null && !_open[target]!.isClosed) {
       throw AnatechException(AnatechErrorCode.locked, 'Close this database first');
     }
     final dev = deviceId;
-    return Isolate.run(() => BackupEngine.restore(packPath, target,
+    return Isolate.run(
+      () => BackupEngine.restore(
+        packPath,
+        target,
         password: password,
         encryptionKey: encryptionKey,
         replaceExisting: replaceExisting,
-        deviceId: dev));
+        deviceId: dev,
+      ),
+    );
   }
 
   Future<void> deleteDatabase(String path, {required String confirmName}) async {
@@ -244,8 +279,8 @@ class Anatech {
 /// isolates.
 class AnatechDb {
   AnatechDb._(this._anatech, this.container)
-      : access = AccessPolicy(container.db),
-        sync = SyncEngine(container, deviceName: _anatech.config.deviceName) {
+    : access = AccessPolicy(container.db),
+      sync = SyncEngine(container, deviceName: _anatech.config.deviceName) {
     container.db.onCommit = (t) => _changes.add(t);
   }
 
@@ -274,8 +309,7 @@ class AnatechDb {
     if (s != null) {
       s.check(table, p);
     } else if (access.enabled) {
-      throw AnatechException(AnatechErrorCode.permissionDenied,
-          'This database requires a login');
+      throw AnatechException(AnatechErrorCode.permissionDenied, 'This database requires a login');
     }
   }
 
@@ -344,6 +378,15 @@ class AnatechDb {
     engine.dropTable(table, confirmDataLoss: confirmDataLoss);
   }
 
+  Future<TableDef> updateTableOptions(
+    String table, {
+    String? label,
+    ConflictPolicy? conflictPolicy,
+  }) async {
+    _check(table, Permission.schema);
+    return engine.updateTableOptions(table, label: label, conflictPolicy: conflictPolicy);
+  }
+
   Future<TableDef> createIndex(String table, IndexDef index) async {
     _check(table, Permission.schema);
     return engine.createIndex(table, index);
@@ -361,8 +404,12 @@ class AnatechDb {
     return engine.insert(table, values, id: id);
   }
 
-  Future<Record> update(String table, String id, Map<String, Object?> changes,
-      {int? expectedVersion}) async {
+  Future<Record> update(
+    String table,
+    String id,
+    Map<String, Object?> changes, {
+    int? expectedVersion,
+  }) async {
     _check(table, Permission.update);
     return engine.update(table, id, changes, expectedVersion: expectedVersion);
   }
@@ -394,15 +441,23 @@ class AnatechDb {
     return engine.transaction(() => action(engine));
   }
 
-  Future<List<Map<String, Object?>>> selectSql(String sql, [List<Object?> params = const []]) async {
+  Future<List<Map<String, Object?>>> selectSql(
+    String sql, [
+    List<Object?> params = const [],
+  ]) async {
     _check(null, Permission.admin);
     return engine.selectSql(sql, params);
   }
 
   // ------------------------------------------------------------------- files
 
-  Future<ManagedFile> attachFile(String table, String recordId, String filePath,
-      {String? name, String field = ''}) async {
+  Future<ManagedFile> attachFile(
+    String table,
+    String recordId,
+    String filePath, {
+    String? name,
+    String field = '',
+  }) async {
     _check(table, Permission.update);
     final f = await files.importFile(filePath, name: name);
     files.link(f.id, table, recordId, field: field);
@@ -441,8 +496,12 @@ class AnatechDb {
     }
   }
 
-  Future<ExportResult> exportTable(String table, String path, ExportFormat format,
-      {List<Filter> where = const []}) async {
+  Future<ExportResult> exportTable(
+    String table,
+    String path,
+    ExportFormat format, {
+    List<Filter> where = const [],
+  }) async {
     _check(table, Permission.export);
     return ExportEngine.exportTable(engine, table, path, format, where: where);
   }
@@ -457,8 +516,10 @@ class AnatechDb {
 
   /// Backup is always allowed when logged in with the backup permission,
   /// whatever the license state (data ownership guarantee).
-  Future<BackupResult> backup(String destination,
-      {BackupOptions options = const BackupOptions()}) async {
+  Future<BackupResult> backup(
+    String destination, {
+    BackupOptions options = const BackupOptions(),
+  }) async {
     _check(null, Permission.backup);
     return BackupEngine.createBackupAsync(container, destination, options: options);
   }

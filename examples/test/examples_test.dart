@@ -54,19 +54,38 @@ void main() {
       'caracteristiques': {'chambres': 4, 'piscine': false},
     });
     await expectLater(
-        app.db.insert('biens', {'reference': 'X', 'type': 'chateau', 'ville': 'A', 'proprietaire': owner.id}),
-        throwsA(isA<AnatechException>()));
+      app.db.insert('biens', {
+        'reference': 'X',
+        'type': 'chateau',
+        'ville': 'A',
+        'proprietaire': owner.id,
+      }),
+      throwsA(isA<AnatechException>()),
+    );
     final loc = await app.db.insert('locataires', {'nom': 'Fatou'});
-    final bail = await app.db.insert('baux',
-        {'bien': bien.id, 'locataire': loc.id, 'debut': '2026-01-01', 'loyer': 250000});
+    final bail = await app.db.insert('baux', {
+      'bien': bien.id,
+      'locataire': loc.id,
+      'debut': '2026-01-01',
+      'loyer': 250000,
+    });
     expect(await app.rentStatus(bail.id, '2026-01'), 'impayé');
-    await app.db.insert('paiements',
-        {'bail': bail.id, 'mois': '2026-01', 'montant': 250000, 'date_paiement': '2026-01-05'});
+    await app.db.insert('paiements', {
+      'bail': bail.id,
+      'mois': '2026-01',
+      'montant': 250000,
+      'date_paiement': '2026-01-05',
+    });
     expect(await app.rentStatus(bail.id, '2026-01'), 'payé');
     await expectLater(
-        app.db.insert('paiements',
-            {'bail': bail.id, 'mois': '2026-01', 'montant': 1, 'date_paiement': '2026-01-06'}),
-        throwsA(isA<AnatechException>()));
+      app.db.insert('paiements', {
+        'bail': bail.id,
+        'mois': '2026-01',
+        'montant': 1,
+        'date_paiement': '2026-01-06',
+      }),
+      throwsA(isA<AnatechException>()),
+    );
     // A lease with payments cannot be deleted (RESTRICT).
     await expectLater(app.db.delete('baux', bail.id), throwsA(isA<AnatechException>()));
     expect((await app.propertiesIn('Ouagadougou')).single['reference'], 'OUA-001');
@@ -75,17 +94,25 @@ void main() {
   test('hr: import staff from CSV, roles, payroll export to xlsx', () async {
     final hr = await HrApp.setup(anatech);
     final csv = p.join(dir.path, 'personnel.csv');
-    File(csv).writeAsStringSync('Matricule;Nom;Prénom;Date d\'embauche\n'
-        'E001;Traoré;Moussa;2021-03-01\n'
-        'E002;Kaboré;Aïcha;2022-09-15\n'
-        ';SansMatricule;X;2020-01-01\n');
+    File(csv).writeAsStringSync(
+      'Matricule;Nom;Prénom;Date d\'embauche\n'
+      'E001;Traoré;Moussa;2021-03-01\n'
+      'E002;Kaboré;Aïcha;2022-09-15\n'
+      ';SansMatricule;X;2020-01-01\n',
+    );
     final report = await hr.importStaff(csv);
     expect(report.inserted, 2);
     expect(report.errors, hasLength(1));
-    final e1 = (await hr.db.query('employes', Query(where: [Filter.eq('matricule', 'E001')])))
-        .records
-        .single;
-    await hr.db.insert('salaires', {'employe': e1.id, 'mois': '2026-11', 'brut': 450000, 'net': 382500});
+    final e1 = (await hr.db.query(
+      'employes',
+      Query(where: [Filter.eq('matricule', 'E001')]),
+    )).records.single;
+    await hr.db.insert('salaires', {
+      'employe': e1.id,
+      'mois': '2026-11',
+      'brut': 450000,
+      'net': 382500,
+    });
     final out = p.join(dir.path, 'paie.xlsx');
     final r = await hr.exportPayroll('2026-11', out);
     expect(r.rows, 1);

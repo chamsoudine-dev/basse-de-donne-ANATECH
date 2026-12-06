@@ -13,11 +13,16 @@ class Fleet {
   final Map<String, AfdbContainer> c = {};
   final Map<String, SyncEngine> s = {};
 
-  static Fleet create({List<String> devices = const ['A', 'B'],
-      void Function(AnatechDatabase db)? seed}) {
+  static Fleet create({
+    List<String> devices = const ['A', 'B'],
+    void Function(AnatechDatabase db)? seed,
+  }) {
     final f = Fleet(tempDir());
-    final a = AfdbContainer.create(p.join(f.root.path, 'A', 'SHOP'),
-        name: 'SHOP', deviceId: 'dev-A');
+    final a = AfdbContainer.create(
+      p.join(f.root.path, 'A', 'SHOP'),
+      name: 'SHOP',
+      deviceId: 'dev-A',
+    );
     createShopSchema(a.db);
     SyncEngine(a).enable();
     seed?.call(a.db);
@@ -38,8 +43,11 @@ class Fleet {
 
   /// Sends pending changes from [from] to [to] through a .afsync file.
   SyncReport send(String from, String to, {String? password}) {
-    final file = s[from]!.exportBundle(p.join(root.path, 'bundles'),
-        peerId: 'dev-$to', password: password);
+    final file = s[from]!.exportBundle(
+      p.join(root.path, 'bundles'),
+      peerId: 'dev-$to',
+      password: password,
+    );
     return s[to]!.importBundle(file, password: password);
   }
 
@@ -70,9 +78,16 @@ void main() {
 
   test('stock (additive): concurrent sale and delivery both count', () {
     late String pid;
-    final f = Fleet.create(seed: (db) {
-      pid = db.insert('products', {'sku': 'P', 'label': 'Ciment', 'price': '5000', 'stock': 10}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        pid = db.insert('products', {
+          'sku': 'P',
+          'label': 'Ciment',
+          'price': '5000',
+          'stock': 10,
+        }).id;
+      },
+    );
     f.db('A').update('products', pid, {'stock': 8}); // sold 2 on A
     f.db('B').update('products', pid, {'stock': 15}); // received 5 on B
     f.exchange('A', 'B');
@@ -83,9 +98,11 @@ void main() {
 
   test('different fields of the same record merge automatically', () {
     late String id;
-    final f = Fleet.create(seed: (db) {
-      id = db.insert('customers', {'name': 'Ibrahim', 'phone': '1'}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        id = db.insert('customers', {'name': 'Ibrahim', 'phone': '1'}).id;
+      },
+    );
     f.db('A').update('customers', id, {'phone': '2'});
     f.db('B').update('customers', id, {'vip': true});
     f.exchange('A', 'B');
@@ -95,12 +112,13 @@ void main() {
     }
   });
 
-  test('same field (price): conflict kept, never silently overwritten; resolution converges',
-      () {
+  test('same field (price): conflict kept, never silently overwritten; resolution converges', () {
     late String pid;
-    final f = Fleet.create(seed: (db) {
-      pid = db.insert('products', {'sku': 'P', 'label': 'Huile', 'price': '1000'}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        pid = db.insert('products', {'sku': 'P', 'label': 'Huile', 'price': '1000'}).id;
+      },
+    );
     f.db('A').update('products', pid, {'price': '1100'});
     f.db('B').update('products', pid, {'price': '1250'});
     f.exchange('A', 'B');
@@ -121,14 +139,15 @@ void main() {
 
   test('custom resolution value propagates', () {
     late String pid;
-    final f = Fleet.create(seed: (db) {
-      pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '10'}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '10'}).id;
+      },
+    );
     f.db('A').update('products', pid, {'label': 'from A'});
     f.db('B').update('products', pid, {'label': 'from B'});
     f.exchange('A', 'B');
-    f.s['B']!.resolve(f.s['B']!.conflicts().single.id, Resolution.custom,
-        customValue: 'agreed');
+    f.s['B']!.resolve(f.s['B']!.conflicts().single.id, Resolution.custom, customValue: 'agreed');
     f.exchange('B', 'A');
     expect(f.db('A').get('products', pid)!['label'], 'agreed');
     expect(f.s['A']!.conflicts(), isEmpty);
@@ -136,12 +155,18 @@ void main() {
 
   test('last-writer-wins table policy (labels/notes only)', () {
     late String id;
-    final f = Fleet.create(seed: (db) {
-      db.createTable(TableDef('notes',
-          conflictPolicy: ConflictPolicy.lastWriterWins,
-          columns: const [ColumnDef('text', FieldType.text)]));
-      id = db.insert('notes', {'text': 'v0'}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        db.createTable(
+          TableDef(
+            'notes',
+            conflictPolicy: ConflictPolicy.lastWriterWins,
+            columns: const [ColumnDef('text', FieldType.text)],
+          ),
+        );
+        id = db.insert('notes', {'text': 'v0'}).id;
+      },
+    );
     f.db('A').update('notes', id, {'text': 'A'});
     sleep(const Duration(milliseconds: 5));
     f.db('B').update('notes', id, {'text': 'B newer'});
@@ -152,9 +177,11 @@ void main() {
 
   test('delete vs concurrent update => conflict, data preserved', () {
     late String id;
-    final f = Fleet.create(seed: (db) {
-      id = db.insert('customers', {'name': 'Kadi'}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        id = db.insert('customers', {'name': 'Kadi'}).id;
+      },
+    );
     f.db('A').delete('customers', id);
     f.db('B').update('customers', id, {'phone': '99'});
     f.exchange('A', 'B');
@@ -165,9 +192,11 @@ void main() {
 
   test('delete blocked by a local reference => conflict instead of breakage', () {
     late String cid;
-    final f = Fleet.create(seed: (db) {
-      cid = db.insert('customers', {'name': 'Old'}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        cid = db.insert('customers', {'name': 'Old'}).id;
+      },
+    );
     f.db('A').delete('customers', cid);
     f.db('B').insert('orders', {'customer': cid, 'total': '10'});
     f.send('A', 'B');
@@ -186,9 +215,12 @@ void main() {
 
   test('three devices: changes relay A -> B -> C without double counting', () {
     late String pid;
-    final f = Fleet.create(devices: ['A', 'B', 'C'], seed: (db) {
-      pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '1', 'stock': 100}).id;
-    });
+    final f = Fleet.create(
+      devices: ['A', 'B', 'C'],
+      seed: (db) {
+        pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '1', 'stock': 100}).id;
+      },
+    );
     f.db('A').update('products', pid, {'stock': 90});
     f.send('A', 'B');
     f.send('B', 'C');
@@ -225,14 +257,20 @@ void main() {
 
   test('encrypted bundle and files referenced by fileRef', () async {
     late String docId;
-    final f = Fleet.create(seed: (db) {
-      db.createTable(TableDef('docs', columns: const [ColumnDef('scan', FieldType.fileRef)]));
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        db.createTable(TableDef('docs', columns: const [ColumnDef('scan', FieldType.fileRef)]));
+      },
+    );
     final src = File(p.join(f.root.path, 'id.png'))
       ..writeAsBytesSync([0x89, 0x50, 0x4E, 0x47, 9, 9, 9]);
     final mf = await f.c['A']!.files.importFile(src.path);
     docId = f.db('A').insert('docs', {'scan': mf.id}).id;
-    final out = f.s['A']!.exportBundle(p.join(f.root.path, 'enc'), peerId: 'dev-B', password: 'pair-123');
+    final out = f.s['A']!.exportBundle(
+      p.join(f.root.path, 'enc'),
+      peerId: 'dev-B',
+      password: 'pair-123',
+    );
     expect(() => f.s['B']!.importBundle(out), throwsCode(AnatechErrorCode.wrongKey));
     final r = f.s['B']!.importBundle(out, password: 'pair-123');
     expect(r.filesReceived, 1);
@@ -253,23 +291,31 @@ void main() {
     final r = b.receive(Hlc(5000, 3, 'a'));
     expect(r.millis, 5000);
     expect(r.counter, 4);
-    expect(() => b.receive(Hlc(10 + const Duration(days: 2).inMilliseconds, 0, 'a')),
-        throwsCode(AnatechErrorCode.sync));
+    expect(
+      () => b.receive(Hlc(10 + const Duration(days: 2).inMilliseconds, 0, 'a')),
+      throwsCode(AnatechErrorCode.sync),
+    );
   });
 
   test('LAN sync over HTTP, encrypted with pairing code', () async {
     late String pid;
-    final f = Fleet.create(seed: (db) {
-      pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '1', 'stock': 10}).id;
-    });
+    final f = Fleet.create(
+      seed: (db) {
+        pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '1', 'stock': 10}).id;
+      },
+    );
     f.db('A').update('products', pid, {'stock': 7});
     f.db('B').update('products', pid, {'stock': 12});
-    final server = await LanSyncServer.start(f.s['B']!,
-        port: 0, address: InternetAddress.loopbackIPv4);
+    final server = await LanSyncServer.start(
+      f.s['B']!,
+      port: 0,
+      address: InternetAddress.loopbackIPv4,
+    );
     addTearDown(server.stop);
     await expectLater(
-        LanSyncClient.sync(f.s['A']!, '127.0.0.1', server.port, 'WRONGCODE0'),
-        throwsCode(AnatechErrorCode.wrongKey));
+      LanSyncClient.sync(f.s['A']!, '127.0.0.1', server.port, 'WRONGCODE0'),
+      throwsCode(AnatechErrorCode.wrongKey),
+    );
     final r = await LanSyncClient.sync(f.s['A']!, '127.0.0.1', server.port, server.pairingCode);
     expect(r.applied, 1);
     expect(f.db('A').get('products', pid)!['stock'], 9);

@@ -11,16 +11,12 @@ import '../errors.dart';
 class MetaSchema {
   static const currentVersion = 1;
 
-  static final List<void Function(sql.Database)> _migrations = [
-    _v1,
-  ];
+  static final List<void Function(sql.Database)> _migrations = [_v1];
 
   static int version(sql.Database db) {
-    final exists = db.select(
-        "SELECT 1 FROM sqlite_schema WHERE name = '_anatech_meta'");
+    final exists = db.select("SELECT 1 FROM sqlite_schema WHERE name = '_anatech_meta'");
     if (exists.isEmpty) return 0;
-    final r = db.select(
-        "SELECT value FROM _anatech_meta WHERE key = 'engine.schema_version'");
+    final r = db.select("SELECT value FROM _anatech_meta WHERE key = 'engine.schema_version'");
     return r.isEmpty ? 0 : int.parse(r.first['value'] as String);
   }
 
@@ -28,14 +24,17 @@ class MetaSchema {
     final v = version(db);
     if (v > currentVersion) {
       throw AnatechException(
-          AnatechErrorCode.unsupportedVersion,
-          'This database uses engine schema v$v; this version of ANATECH '
-          'supports up to v$currentVersion. Update ANATECH to open it.',
-          details: {'found': v, 'supported': currentVersion});
+        AnatechErrorCode.unsupportedVersion,
+        'This database uses engine schema v$v; this version of ANATECH '
+        'supports up to v$currentVersion. Update ANATECH to open it.',
+        details: {'found': v, 'supported': currentVersion},
+      );
     }
     if (v == 0) {
-      throw AnatechException(AnatechErrorCode.invalidState,
-          'Not an ANATECH database (no engine metadata)');
+      throw AnatechException(
+        AnatechErrorCode.invalidState,
+        'Not an ANATECH database (no engine metadata)',
+      );
     }
   }
 
@@ -48,9 +47,10 @@ class MetaSchema {
         _migrations[v](db);
         v++;
         db.execute(
-            "INSERT INTO _anatech_meta(key, value) VALUES ('engine.schema_version', ?) "
-            'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-            ['$v']);
+          "INSERT INTO _anatech_meta(key, value) VALUES ('engine.schema_version', ?) "
+          'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+          ['$v'],
+        );
         db.execute('COMMIT');
       } catch (_) {
         db.execute('ROLLBACK');

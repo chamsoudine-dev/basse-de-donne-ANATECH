@@ -39,11 +39,14 @@ class LanSyncServer {
     return List.generate(10, (_) => alphabet[r.nextInt(32)]).join();
   }
 
-  static Future<LanSyncServer> start(SyncEngine engine,
-      {int port = 47700, String? pairingCode, InternetAddress? address}) async {
+  static Future<LanSyncServer> start(
+    SyncEngine engine, {
+    int port = 47700,
+    String? pairingCode,
+    InternetAddress? address,
+  }) async {
     if (!engine.enabled) {
-      throw AnatechException(
-          AnatechErrorCode.invalidState, 'Enable synchronisation first');
+      throw AnatechException(AnatechErrorCode.invalidState, 'Enable synchronisation first');
     }
     final server = await HttpServer.bind(address ?? InternetAddress.anyIPv4, port);
     final s = LanSyncServer._(server, engine, pairingCode ?? newPairingCode());
@@ -61,12 +64,14 @@ class LanSyncServer {
     try {
       if (req.method == 'GET' && req.uri.path == '/anatech/v1/hello') {
         res.headers.contentType = ContentType.json;
-        res.write(jsonEncode({
-          'product': 'ANATECH',
-          'protocol': 1,
-          'device': engine.deviceId,
-          'name': engine.deviceName,
-        }));
+        res.write(
+          jsonEncode({
+            'product': 'ANATECH',
+            'protocol': 1,
+            'device': engine.deviceId,
+            'name': engine.deviceName,
+          }),
+        );
       } else if (req.method == 'POST' && req.uri.path == '/anatech/v1/sync') {
         if (_failures >= maxFailures) {
           res.statusCode = HttpStatus.tooManyRequests;
@@ -115,8 +120,11 @@ class LanSyncServer {
         return;
       }
       final from = req.headers.value('x-anatech-device');
-      final out = engine.exportBundle(p.join(tmp.path, 'out.afsync'),
-          peerId: from, password: pairingCode);
+      final out = engine.exportBundle(
+        p.join(tmp.path, 'out.afsync'),
+        peerId: from,
+        password: pairingCode,
+      );
       report.sent = engine.buildBundle(from).changes.length;
       res.headers.contentType = ContentType.binary;
       await res.addStream(File(out).openRead());
@@ -132,15 +140,22 @@ class LanSyncClient {
 
   /// Synchronises [engine] with the server at [host]:[port] in both
   /// directions. Returns the report of the changes received.
-  static Future<SyncReport> sync(SyncEngine engine, String host, int port,
-      String pairingCode) async {
+  static Future<SyncReport> sync(
+    SyncEngine engine,
+    String host,
+    int port,
+    String pairingCode,
+  ) async {
     final hello = await _get(host, port, '/anatech/v1/hello');
     final serverDevice = hello['device'] as String;
     final tmp = Directory(p.join(engine.container.dir('tmp'), 'lan-${newRandomId()}'))
       ..createSync(recursive: true);
     try {
-      final out = engine.exportBundle(p.join(tmp.path, 'out.afsync'),
-          peerId: serverDevice, password: pairingCode);
+      final out = engine.exportBundle(
+        p.join(tmp.path, 'out.afsync'),
+        peerId: serverDevice,
+        password: pairingCode,
+      );
       final sent = engine.buildBundle(serverDevice).changes.length;
       final req = await _http.post(host, port, '/anatech/v1/sync');
       req.headers.set('x-anatech-device', engine.deviceId);
@@ -150,9 +165,10 @@ class LanSyncClient {
       if (res.statusCode != 200) {
         final msg = await utf8.decodeStream(res);
         throw AnatechException(
-            res.statusCode == 403 ? AnatechErrorCode.wrongKey : AnatechErrorCode.sync,
-            'Sync refused by ${hello['name']}: $msg',
-            details: {'status': res.statusCode});
+          res.statusCode == 403 ? AnatechErrorCode.wrongKey : AnatechErrorCode.sync,
+          'Sync refused by ${hello['name']}: $msg',
+          details: {'status': res.statusCode},
+        );
       }
       final inFile = p.join(tmp.path, 'in.afsync');
       final sink = File(inFile).openWrite();
@@ -161,8 +177,11 @@ class LanSyncClient {
       report.sent = sent;
       return report;
     } on SocketException catch (e) {
-      throw AnatechException(AnatechErrorCode.sync,
-          'Cannot reach $host:$port (${e.message})', cause: e);
+      throw AnatechException(
+        AnatechErrorCode.sync,
+        'Cannot reach $host:$port (${e.message})',
+        cause: e,
+      );
     } finally {
       tmp.deleteSync(recursive: true);
     }
@@ -177,8 +196,11 @@ class LanSyncClient {
       if (j['product'] != 'ANATECH') throw const FormatException();
       return j;
     } on SocketException catch (e) {
-      throw AnatechException(AnatechErrorCode.sync,
-          'Cannot reach $host:$port (${e.message})', cause: e);
+      throw AnatechException(
+        AnatechErrorCode.sync,
+        'Cannot reach $host:$port (${e.message})',
+        cause: e,
+      );
     } on FormatException {
       throw AnatechException(AnatechErrorCode.sync, '$host:$port is not an ANATECH device');
     }

@@ -82,5 +82,4 @@ class AnatechException implements Exception {
 
 /// Convenience throwers.
 Never invalidArg(String message, [Map<String, Object?>? details]) =>
-    throw AnatechException(AnatechErrorCode.invalidArgument, message,
-        details: details);
+    throw AnatechException(AnatechErrorCode.invalidArgument, message, details: details);

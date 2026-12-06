@@ -12,13 +12,7 @@ class Identifiers {
   static const reservedPrefixes = ['_', 'sqlite_', 'anatech_'];
 
   /// System columns present on every user table.
-  static const systemColumns = {
-    '_id',
-    '_version',
-    '_created_at',
-    '_updated_at',
-    '_hlc',
-  };
+  static const systemColumns = {'_id', '_version', '_created_at', '_updated_at', '_hlc'};
 
   static bool isValid(String name) {
     if (!_pattern.hasMatch(name)) return false;
@@ -32,10 +26,11 @@ class Identifiers {
   static String validate(String name, {String kind = 'identifier'}) {
     if (!isValid(name)) {
       invalidArg(
-          'Invalid $kind "$name": must start with a letter, contain only '
-          'letters, digits and "_", be at most 63 characters and not use a '
-          'reserved prefix (${reservedPrefixes.join(', ')}).',
-          {'name': name, 'kind': kind});
+        'Invalid $kind "$name": must start with a letter, contain only '
+        'letters, digits and "_", be at most 63 characters and not use a '
+        'reserved prefix (${reservedPrefixes.join(', ')}).',
+        {'name': name, 'kind': kind},
+      );
     }
     return name;
   }

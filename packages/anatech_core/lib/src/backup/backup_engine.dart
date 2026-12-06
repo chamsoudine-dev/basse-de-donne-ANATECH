@@ -19,12 +19,7 @@ const packVersion = 1;
 const packExtension = '.afdbpack';
 
 class BackupOptions {
-  const BackupOptions({
-    this.includeMedia = true,
-    this.password,
-    this.note,
-    this.verify = true,
-  });
+  const BackupOptions({this.includeMedia = true, this.password, this.note, this.verify = true});
 
   final bool includeMedia;
 
@@ -80,30 +75,27 @@ class PackInfo {
   int get totalBytes => entries.fold(0, (a, e) => a + e.size);
 
   Map<String, Object?> toJson() => {
-        'format': packFormat,
-        'packVersion': version,
-        'createdAt': createdAt,
-        'engine': {'version': engineVersion, 'schemaVersion': engineSchemaVersion},
-        'container': {
-          'id': containerId,
-          'name': containerName,
-          'encrypted': containerEncrypted,
-        },
-        'includeMedia': includeMedia,
-        'stats': {'tables': tables, 'rows': rows},
-        if (note != null) 'note': note,
-        'entries': [for (final e in entries) e.toJson()],
-      };
+    'format': packFormat,
+    'packVersion': version,
+    'createdAt': createdAt,
+    'engine': {'version': engineVersion, 'schemaVersion': engineSchemaVersion},
+    'container': {'id': containerId, 'name': containerName, 'encrypted': containerEncrypted},
+    'includeMedia': includeMedia,
+    'stats': {'tables': tables, 'rows': rows},
+    if (note != null) 'note': note,
+    'entries': [for (final e in entries) e.toJson()],
+  };
 
   factory PackInfo.fromJson(Map<String, Object?> j) {
     if (j['format'] != packFormat) {
-      throw AnatechException(
-          AnatechErrorCode.formatError, 'Not an ANATECH pack (pack.json)');
+      throw AnatechException(AnatechErrorCode.formatError, 'Not an ANATECH pack (pack.json)');
     }
     final v = j['packVersion'] as int;
     if (v > packVersion) {
-      throw AnatechException(AnatechErrorCode.unsupportedVersion,
-          'Pack format v$v is newer than supported v$packVersion');
+      throw AnatechException(
+        AnatechErrorCode.unsupportedVersion,
+        'Pack format v$v is newer than supported v$packVersion',
+      );
     }
     final c = (j['container'] as Map).cast<String, Object?>();
     final e = (j['engine'] as Map).cast<String, Object?>();
@@ -120,10 +112,7 @@ class PackInfo {
       tables: s['tables'] as int? ?? 0,
       rows: s['rows'] as int? ?? 0,
       version: v,
-      entries: [
-        for (final x in (j['entries'] as List))
-          PackEntry.fromJson((x as Map).cast())
-      ],
+      entries: [for (final x in (j['entries'] as List)) PackEntry.fromJson((x as Map).cast())],
     );
   }
 }
@@ -152,8 +141,15 @@ class PackJob {
 }
 
 class BackupResult {
-  BackupResult(this.id, this.path, this.info, this.bytes, this.sha256,
-      this.verified, this.encrypted);
+  BackupResult(
+    this.id,
+    this.path,
+    this.info,
+    this.bytes,
+    this.sha256,
+    this.verified,
+    this.encrypted,
+  );
   final String id;
   final String path;
   final PackInfo info;
@@ -172,8 +168,17 @@ class PackVerification {
 }
 
 class BackupRecord {
-  BackupRecord(this.id, this.createdAt, this.path, this.size, this.sha256,
-      this.includeMedia, this.encrypted, this.verified, this.note);
+  BackupRecord(
+    this.id,
+    this.createdAt,
+    this.path,
+    this.size,
+    this.sha256,
+    this.includeMedia,
+    this.encrypted,
+    this.verified,
+    this.note,
+  );
   final String id;
   final String createdAt;
   final String path;
@@ -204,19 +209,19 @@ class BackupPolicy {
   final bool includeMedia;
 
   Map<String, Object?> toJson() => {
-        'enabled': enabled,
-        'intervalHours': intervalHours,
-        'keep': keep,
-        'directory': directory,
-        'includeMedia': includeMedia,
-      };
+    'enabled': enabled,
+    'intervalHours': intervalHours,
+    'keep': keep,
+    'directory': directory,
+    'includeMedia': includeMedia,
+  };
   factory BackupPolicy.fromJson(Map<String, Object?> j) => BackupPolicy(
-        enabled: j['enabled'] as bool? ?? false,
-        intervalHours: j['intervalHours'] as int? ?? 24,
-        keep: j['keep'] as int? ?? 7,
-        directory: j['directory'] as String?,
-        includeMedia: j['includeMedia'] as bool? ?? true,
-      );
+    enabled: j['enabled'] as bool? ?? false,
+    intervalHours: j['intervalHours'] as int? ?? 24,
+    keep: j['keep'] as int? ?? 7,
+    directory: j['directory'] as String?,
+    includeMedia: j['includeMedia'] as bool? ?? true,
+  );
 }
 
 /// Backup, verification and restore of containers as `.afdbpack` files.
@@ -227,8 +232,11 @@ class BackupEngine {
   /// The database is snapshotted with `VACUUM INTO` (transactionally
   /// consistent, WAL-aware, keeps the container's own encryption): an active
   /// SQLite file is never copied blindly.
-  static BackupResult createBackup(AfdbContainer c, String destination,
-      {BackupOptions options = const BackupOptions()}) {
+  static BackupResult createBackup(
+    AfdbContainer c,
+    String destination, {
+    BackupOptions options = const BackupOptions(),
+  }) {
     final job = _prepare(c, destination, options);
     try {
       return _record(c, job, buildPack(job), options);
@@ -240,8 +248,11 @@ class BackupEngine {
   /// Same as [createBackup], but compression/encryption/verification run in a
   /// background isolate so a user interface stays responsive. Only the
   /// consistent snapshot (`VACUUM INTO`) runs on the calling isolate.
-  static Future<BackupResult> createBackupAsync(AfdbContainer c, String destination,
-      {BackupOptions options = const BackupOptions()}) async {
+  static Future<BackupResult> createBackupAsync(
+    AfdbContainer c,
+    String destination, {
+    BackupOptions options = const BackupOptions(),
+  }) async {
     final job = _prepare(c, destination, options);
     try {
       final out = await Isolate.run(() => buildPack(job));
@@ -293,8 +304,9 @@ class BackupEngine {
 
   /// Builds, flushes, verifies and moves the pack into place. Pure function
   /// of [job] (no open database): safe to run in another isolate.
-  static ({String path, int size, String sha256, bool verified, String infoJson})
-      buildPack(PackJob job) {
+  static ({String path, int size, String sha256, bool verified, String infoJson}) buildPack(
+    PackJob job,
+  ) {
     final partial = '${job.target}.partial';
     try {
       final writer = (job.password?.isNotEmpty ?? false)
@@ -313,11 +325,9 @@ class BackupEngine {
         if (job.includeMedia) {
           final media = Directory(p.join(job.containerPath, 'media'));
           if (media.existsSync()) {
-            final files = media
-                .listSync(recursive: true, followLinks: false)
-                .whereType<File>()
-                .toList()
-              ..sort((a, b) => a.path.compareTo(b.path));
+            final files =
+                media.listSync(recursive: true, followLinks: false).whereType<File>().toList()
+                  ..sort((a, b) => a.path.compareTo(b.path));
             for (final f in files) {
               final rel = p.relative(f.path, from: job.containerPath).replaceAll(r'\', '/');
               add(rel, f, compress: false);
@@ -337,8 +347,10 @@ class BackupEngine {
           tables: job.tables,
           rows: job.rows,
         );
-        writer.addBytes('pack.json',
-            utf8.encode(const JsonEncoder.withIndent(' ').convert(info.toJson())));
+        writer.addBytes(
+          'pack.json',
+          utf8.encode(const JsonEncoder.withIndent(' ').convert(info.toJson())),
+        );
       } finally {
         writer.close();
       }
@@ -350,8 +362,10 @@ class BackupEngine {
       if (job.verify) {
         final v = verifyPack(partial, password: job.password);
         if (!v.ok) {
-          throw AnatechException(AnatechErrorCode.corrupted,
-              'Backup verification failed: ${v.problems.join('; ')}');
+          throw AnatechException(
+            AnatechErrorCode.corrupted,
+            'Backup verification failed: ${v.problems.join('; ')}',
+          );
         }
         verified = true;
       }
@@ -368,32 +382,49 @@ class BackupEngine {
     }
   }
 
-  static BackupResult _record(AfdbContainer c, PackJob job,
-      ({String path, int size, String sha256, bool verified, String infoJson}) out,
-      BackupOptions options) {
+  static BackupResult _record(
+    AfdbContainer c,
+    PackJob job,
+    ({String path, int size, String sha256, bool verified, String infoJson}) out,
+    BackupOptions options,
+  ) {
     final info = PackInfo.fromJson((jsonDecode(out.infoJson) as Map).cast());
     final id = newId();
     c.db.transaction(() {
       c.db.raw.execute(
-          'INSERT INTO _anatech_backups(id, created_at, path, size, sha256, include_media, encrypted, verified, note) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            id, info.createdAt, out.path, out.size, out.sha256,
-            options.includeMedia ? 1 : 0,
-            (options.password?.isNotEmpty ?? false) ? 1 : 0,
-            out.verified ? 1 : 0,
-            options.note
-          ]);
-      c.db.audit('backup.create', out.path,
-          {'size': out.size, 'media': options.includeMedia, 'verified': out.verified});
+        'INSERT INTO _anatech_backups(id, created_at, path, size, sha256, include_media, encrypted, verified, note) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          id,
+          info.createdAt,
+          out.path,
+          out.size,
+          out.sha256,
+          options.includeMedia ? 1 : 0,
+          (options.password?.isNotEmpty ?? false) ? 1 : 0,
+          out.verified ? 1 : 0,
+          options.note,
+        ],
+      );
+      c.db.audit('backup.create', out.path, {
+        'size': out.size,
+        'media': options.includeMedia,
+        'verified': out.verified,
+      });
     });
-    return BackupResult(id, out.path, info, out.size, out.sha256, out.verified,
-        options.password?.isNotEmpty ?? false);
+    return BackupResult(
+      id,
+      out.path,
+      info,
+      out.size,
+      out.sha256,
+      out.verified,
+      options.password?.isNotEmpty ?? false,
+    );
   }
 
   static String _resolveTarget(AfdbContainer c, String destination) {
-    if (Directory(destination).existsSync() ||
-        !destination.toLowerCase().endsWith(packExtension)) {
+    if (Directory(destination).existsSync() || !destination.toLowerCase().endsWith(packExtension)) {
       Directory(destination).createSync(recursive: true);
       final stamp = nowIso().replaceAll(RegExp(r'[:\-]'), '').replaceAll('.', '');
       final safe = c.name.replaceAll(RegExp(r'[^A-Za-z0-9_\- ]'), '_');
@@ -401,8 +432,7 @@ class BackupEngine {
     }
     Directory(p.dirname(destination)).createSync(recursive: true);
     if (File(destination).existsSync()) {
-      throw AnatechException(
-          AnatechErrorCode.alreadyExists, 'File exists: $destination');
+      throw AnatechException(AnatechErrorCode.alreadyExists, 'File exists: $destination');
     }
     return destination;
   }
@@ -413,9 +443,11 @@ class BackupEngine {
     for (final dir in {c.path, destDir}) {
       final free = freeDiskSpace(dir);
       if (free != null && free < need + 32 * 1024 * 1024) {
-        throw AnatechException(AnatechErrorCode.io,
-            'Insufficient disk space for the backup',
-            details: {'needed': need, 'free': free, 'diskFull': true});
+        throw AnatechException(
+          AnatechErrorCode.io,
+          'Insufficient disk space for the backup',
+          details: {'needed': need, 'free': free, 'diskFull': true},
+        );
       }
     }
   }
@@ -423,11 +455,9 @@ class BackupEngine {
   static PackInfo readPackInfo(String packPath, {String? password}) {
     final r = openPackReader(packPath, password: password);
     try {
-      return PackInfo.fromJson(
-          (jsonDecode(utf8.decode(r.readBytes('pack.json'))) as Map).cast());
+      return PackInfo.fromJson((jsonDecode(utf8.decode(r.readBytes('pack.json'))) as Map).cast());
     } on FormatException catch (e) {
-      throw AnatechException(
-          AnatechErrorCode.corrupted, 'pack.json is damaged', cause: e);
+      throw AnatechException(AnatechErrorCode.corrupted, 'pack.json is damaged', cause: e);
     } finally {
       r.close();
     }
@@ -437,14 +467,12 @@ class BackupEngine {
   static PackVerification verifyPack(String packPath, {String? password}) {
     final problems = <String>[];
     PackInfo? info;
-    final encrypted = File(packPath).existsSync() &&
-        detectPackKind(packPath) == PackKind.vault;
+    final encrypted = File(packPath).existsSync() && detectPackKind(packPath) == PackKind.vault;
     PackReader? r;
     final tmp = Directory.systemTemp.createTempSync('anatech_verify_');
     try {
       r = openPackReader(packPath, password: password);
-      info = PackInfo.fromJson(
-          (jsonDecode(utf8.decode(r.readBytes('pack.json'))) as Map).cast());
+      info = PackInfo.fromJson((jsonDecode(utf8.decode(r.readBytes('pack.json'))) as Map).cast());
       final present = r.entries.toSet();
       for (final e in info.entries) {
         if (!present.contains(e.path)) {
@@ -484,47 +512,60 @@ class BackupEngine {
   /// container is encrypted) and run integrity_check, then move into place.
   /// An existing container at the target is never deleted: with
   /// [replaceExisting] it is renamed to `<name>.before-restore-<time>`.
-  static String restore(String packPath, String targetPath,
-      {String? password,
-      String? encryptionKey,
-      bool replaceExisting = false,
-      String deviceId = 'restore'}) {
+  static String restore(
+    String packPath,
+    String targetPath, {
+    String? password,
+    String? encryptionKey,
+    bool replaceExisting = false,
+    String deviceId = 'restore',
+  }) {
     final target = AfdbContainer.normalize(targetPath);
     final exists = Directory(target).existsSync();
     if (exists && !replaceExisting) {
-      throw AnatechException(AnatechErrorCode.alreadyExists,
-          'A container already exists at $target');
+      throw AnatechException(
+        AnatechErrorCode.alreadyExists,
+        'A container already exists at $target',
+      );
     }
     final staging = Directory('$target.restoring-${newRandomId().substring(0, 8)}');
     final r = openPackReader(packPath, password: password);
     try {
       final info = PackInfo.fromJson(
-          (jsonDecode(utf8.decode(r.readBytes('pack.json'))) as Map).cast());
+        (jsonDecode(utf8.decode(r.readBytes('pack.json'))) as Map).cast(),
+      );
       if (info.engineSchemaVersion > MetaSchema.currentVersion) {
-        throw AnatechException(AnatechErrorCode.unsupportedVersion,
-            'Backup made by a newer ANATECH (schema v${info.engineSchemaVersion})');
+        throw AnatechException(
+          AnatechErrorCode.unsupportedVersion,
+          'Backup made by a newer ANATECH (schema v${info.engineSchemaVersion})',
+        );
       }
       if (info.containerEncrypted && (encryptionKey == null || encryptionKey.isEmpty)) {
-        throw AnatechException(AnatechErrorCode.wrongKey,
-            'The backed-up container is encrypted: its key is required');
+        throw AnatechException(
+          AnatechErrorCode.wrongKey,
+          'The backed-up container is encrypted: its key is required',
+        );
       }
       final free = freeDiskSpace(p.dirname(target));
       if (free != null && free < info.totalBytes + 32 * 1024 * 1024) {
-        throw AnatechException(AnatechErrorCode.io,
-            'Insufficient disk space to restore',
-            details: {'needed': info.totalBytes, 'free': free, 'diskFull': true});
+        throw AnatechException(
+          AnatechErrorCode.io,
+          'Insufficient disk space to restore',
+          details: {'needed': info.totalBytes, 'free': free, 'diskFull': true},
+        );
       }
       staging.createSync(recursive: true);
       for (final e in info.entries) {
         final out = p.joinAll([staging.path, ...e.path.split('/')]);
         if (!p.isWithin(staging.path, out)) {
-          throw AnatechException(AnatechErrorCode.corrupted,
-              'Unsafe path in pack: ${e.path}');
+          throw AnatechException(AnatechErrorCode.corrupted, 'Unsafe path in pack: ${e.path}');
         }
         final h = r.extractTo(e.path, out);
         if (h != e.sha256) {
-          throw AnatechException(AnatechErrorCode.corrupted,
-              'Checksum mismatch for ${e.path}: backup is damaged');
+          throw AnatechException(
+            AnatechErrorCode.corrupted,
+            'Checksum mismatch for ${e.path}: backup is damaged',
+          );
         }
       }
       for (final s in AfdbContainer.subdirs) {
@@ -533,19 +574,29 @@ class BackupEngine {
       final m = Manifest.read(staging.path);
       if (m.containerId != info.containerId) {
         throw AnatechException(
-            AnatechErrorCode.corrupted, 'Pack manifest does not match pack.json');
+          AnatechErrorCode.corrupted,
+          'Pack manifest does not match pack.json',
+        );
       }
-      final db = AnatechDatabase.open(p.join(staging.path, AfdbContainer.dbFile),
-          deviceId: deviceId,
-          options: OpenOptions(encryptionKey: encryptionKey));
+      final db = AnatechDatabase.open(
+        p.join(staging.path, AfdbContainer.dbFile),
+        deviceId: deviceId,
+        options: OpenOptions(encryptionKey: encryptionKey),
+      );
       try {
         final ic = db.checkIntegrity();
         if (!ic.ok) {
-          throw AnatechException(AnatechErrorCode.corrupted,
-              'Restored database failed integrity check: $ic');
+          throw AnatechException(
+            AnatechErrorCode.corrupted,
+            'Restored database failed integrity check: $ic',
+          );
         }
-        db.transaction(() => db.audit('backup.restore', packPath,
-            {'createdAt': info.createdAt, 'media': info.includeMedia}));
+        db.transaction(
+          () => db.audit('backup.restore', packPath, {
+            'createdAt': info.createdAt,
+            'media': info.includeMedia,
+          }),
+        );
       } finally {
         db.close();
       }
@@ -573,25 +624,23 @@ class BackupEngine {
   // --------------------------------------------------------------------------
 
   static List<BackupRecord> history(AfdbContainer c) => [
-        for (final r in c.db.raw.select(
-            'SELECT * FROM _anatech_backups ORDER BY created_at DESC'))
-          BackupRecord(
-              r['id'] as String,
-              r['created_at'] as String,
-              r['path'] as String,
-              r['size'] as int,
-              r['sha256'] as String,
-              r['include_media'] == 1,
-              r['encrypted'] == 1,
-              r['verified'] == 1,
-              r['note'] as String?)
-      ];
+    for (final r in c.db.raw.select('SELECT * FROM _anatech_backups ORDER BY created_at DESC'))
+      BackupRecord(
+        r['id'] as String,
+        r['created_at'] as String,
+        r['path'] as String,
+        r['size'] as int,
+        r['sha256'] as String,
+        r['include_media'] == 1,
+        r['encrypted'] == 1,
+        r['verified'] == 1,
+        r['note'] as String?,
+      ),
+  ];
 
   static BackupPolicy policy(AfdbContainer c) {
     final s = c.db.getMeta('backup.policy');
-    return s == null
-        ? const BackupPolicy()
-        : BackupPolicy.fromJson((jsonDecode(s) as Map).cast());
+    return s == null ? const BackupPolicy() : BackupPolicy.fromJson((jsonDecode(s) as Map).cast());
   }
 
   static void setPolicy(AfdbContainer c, BackupPolicy policy) {
@@ -607,8 +656,7 @@ class BackupEngine {
   /// Runs an automatic backup when the policy says one is due. Call at
   /// startup and periodically. Automatic packs are not password-protected
   /// unless [password] is given (e.g. from secure storage).
-  static BackupResult? runIfDue(AfdbContainer c,
-      {DateTime? now, String? password}) {
+  static BackupResult? runIfDue(AfdbContainer c, {DateTime? now, String? password}) {
     final pol = policy(c);
     if (!pol.enabled) return null;
     final last = history(c).where((b) => b.note == 'auto').firstOrNull;
@@ -617,9 +665,11 @@ class BackupEngine {
       final lastAt = DateTime.parse(last.createdAt);
       if (t.difference(lastAt) < Duration(hours: pol.intervalHours)) return null;
     }
-    final res = createBackup(c, pol.directory ?? c.dir('backups'),
-        options: BackupOptions(
-            includeMedia: pol.includeMedia, note: 'auto', password: password));
+    final res = createBackup(
+      c,
+      pol.directory ?? c.dir('backups'),
+      options: BackupOptions(includeMedia: pol.includeMedia, note: 'auto', password: password),
+    );
     prune(c, keep: pol.keep, onlyAuto: true);
     return res;
   }

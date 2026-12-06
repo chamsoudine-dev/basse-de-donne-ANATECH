@@ -30,9 +30,9 @@ void main() {
 
   test('create, use, close, reopen from recent list', () async {
     final db = await anatech.createDatabase('Boutique Kaya');
-    await db.createTable(TableDef('clients', columns: const [
-      ColumnDef('nom', FieldType.text, required: true),
-    ]));
+    await db.createTable(
+      TableDef('clients', columns: const [ColumnDef('nom', FieldType.text, required: true)]),
+    );
     final c = await db.insert('clients', {'nom': 'Awa'});
     final changes = <Set<String>>[];
     final sub = db.changes.listen(changes.add);
@@ -70,9 +70,11 @@ void main() {
     final db = await anatech.createDatabase('Shop');
     await db.createTable(TableDef('ventes', columns: const [ColumnDef('m', FieldType.integer)]));
     await db.createTable(TableDef('salaires', columns: const [ColumnDef('m', FieldType.integer)]));
-    db.access.saveRole(const Role('caissier', {
-      'ventes': {Permission.read, Permission.insert},
-    }));
+    db.access.saveRole(
+      const Role('caissier', {
+        'ventes': {Permission.read, Permission.insert},
+      }),
+    );
     await db.access.addUser('kassim', 'caisse-2024', 'caissier');
     await db.login('kassim', 'caisse-2024');
     await db.insert('ventes', {'m': 5});
@@ -83,10 +85,16 @@ void main() {
     final a = await anatech.createDatabase('A');
     await anatech.createDatabase('B');
     await anatech.createDatabase('C');
-    await expectLater(anatech.createDatabase('D'), throwsA(isA<AnatechException>()
-        .having((e) => e.code, 'code', AnatechErrorCode.licenseRequired)));
-    await expectLater(a.setBackupPolicy(const BackupPolicy(enabled: true)),
-        throwsA(isA<AnatechException>()));
+    await expectLater(
+      anatech.createDatabase('D'),
+      throwsA(
+        isA<AnatechException>().having((e) => e.code, 'code', AnatechErrorCode.licenseRequired),
+      ),
+    );
+    await expectLater(
+      a.setBackupPolicy(const BackupPolicy(enabled: true)),
+      throwsA(isA<AnatechException>()),
+    );
     // Manual backup + export always work without license.
     await a.createTable(TableDef('t', columns: const [ColumnDef('x', FieldType.text)]));
     await a.insert('t', {'x': 'y'});
@@ -98,20 +106,24 @@ void main() {
 
   test('licensed business edition unlocks LAN sync and automatic backups', () async {
     final kp = await LicenseIssuer.generateKeyPair();
-    final app = await Anatech.initialize(AnatechConfig(
-        dataDirectory: p.join(dir.path, 'licensed'), licensePublicKey: kp.publicKey));
+    final app = await Anatech.initialize(
+      AnatechConfig(dataDirectory: p.join(dir.path, 'licensed'), licensePublicKey: kp.publicKey),
+    );
     addTearDown(app.closeAll);
     final lic = await LicenseIssuer.sign(
-        LicenseIssuer.draft(licenseId: 'B-1', edition: Edition.business, licensee: 'SARL'),
-        kp.privateKey);
+      LicenseIssuer.draft(licenseId: 'B-1', edition: Edition.business, licensee: 'SARL'),
+      kp.privateKey,
+    );
     final e = await app.installLicense(lic.encode());
     expect(e.edition, Edition.business);
     final db = await app.createDatabase('X');
     await db.setBackupPolicy(BackupPolicy(enabled: true, directory: p.join(dir.path, 'auto')));
     expect(await db.runScheduledBackup(), isNotNull);
     // Forged license refused, previous one kept.
-    await expectLater(app.installLicense(lic.encode().replaceFirst('SARL', 'Pirate')),
-        throwsA(isA<AnatechException>()));
+    await expectLater(
+      app.installLicense(lic.encode().replaceFirst('SARL', 'Pirate')),
+      throwsA(isA<AnatechException>()),
+    );
     expect(app.entitlements.edition, Edition.business);
   });
 
@@ -119,12 +131,18 @@ void main() {
     final db = await anatech.createDatabase('Immo');
     await db.createTable(TableDef('biens', columns: const [ColumnDef('adresse', FieldType.text)]));
     await db.insert('biens', {'adresse': 'Ouaga 2000'});
-    final b = await db.backup(p.join(dir.path, 'bk'), options: const BackupOptions(password: 'pw-123'));
+    final b = await db.backup(
+      p.join(dir.path, 'bk'),
+      options: const BackupOptions(password: 'pw-123'),
+    );
     expect((await anatech.verifyBackup(b.path, password: 'pw-123')).ok, isTrue);
     final info = await anatech.readBackupInfo(b.path, password: 'pw-123');
     expect(info.rows, 1);
-    final restored = await anatech.restoreBackup(b.path, p.join(dir.path, 'restored', 'Immo'),
-        password: 'pw-123');
+    final restored = await anatech.restoreBackup(
+      b.path,
+      p.join(dir.path, 'restored', 'Immo'),
+      password: 'pw-123',
+    );
     final r = await anatech.openDatabase(restored);
     expect(await r.count('biens'), 1);
   });

@@ -32,8 +32,10 @@ abstract class ImportSource {
       '.csv' || '.txt' || '.tsv' => CsvSource(path, delimiter: csvDelimiter),
       '.xlsx' => XlsxSource(path),
       '.json' => JsonSource(path),
-      _ => throw AnatechException(AnatechErrorCode.formatError,
-          'Unsupported import format "$ext" (use .xlsx, .csv or .json)'),
+      _ => throw AnatechException(
+        AnatechErrorCode.formatError,
+        'Unsupported import format "$ext" (use .xlsx, .csv or .json)',
+      ),
     };
   }
 }
@@ -61,7 +63,11 @@ class CsvSource extends ImportSource {
       while (true) {
         var bytes = raf.readSync(1 << 16);
         if (bytes.isEmpty) break;
-        if (first && bytes.length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
+        if (first &&
+            bytes.length >= 3 &&
+            bytes[0] == 0xEF &&
+            bytes[1] == 0xBB &&
+            bytes[2] == 0xBF) {
           bytes = bytes.sublist(3);
         }
         first = false;
@@ -110,8 +116,10 @@ class JsonSource extends ImportSource {
       throw AnatechException(AnatechErrorCode.formatError, 'Invalid JSON: ${e.message}');
     }
     if (_data is! List && _data is! Map) {
-      throw AnatechException(AnatechErrorCode.formatError,
-          'JSON import expects an array of objects or an object of arrays');
+      throw AnatechException(
+        AnatechErrorCode.formatError,
+        'JSON import expects an array of objects or an object of arrays',
+      );
     }
   }
   late final Object? _data;
@@ -123,7 +131,10 @@ class JsonSource extends ImportSource {
   List<String> get sheets {
     final data = _data;
     return data is Map
-        ? [for (final e in data.entries) if (e.value is List) '${e.key}']
+        ? [
+            for (final e in data.entries)
+              if (e.value is List) '${e.key}',
+          ]
         : const [];
   }
 
@@ -156,16 +167,15 @@ class JsonSource extends ImportSource {
           switch (o[h]) {
             Map<Object?, Object?> m => jsonEncode(m),
             List<Object?> l => jsonEncode(l),
-            final v => v
-          }
+            final v => v,
+          },
       ];
     }
   }
 }
 
 class ImportPreview {
-  ImportPreview(this.headers, this.sample, this.suggestedTypes, this.sheets,
-      this.sampledRows);
+  ImportPreview(this.headers, this.sample, this.suggestedTypes, this.sheets, this.sampledRows);
   final List<String> headers;
   final List<List<Object?>> sample;
   final Map<String, FieldType> suggestedTypes;
@@ -173,18 +183,36 @@ class ImportPreview {
   final int sampledRows;
 
   /// Suggested ANATECH column names derived from headers.
-  Map<String, String> get suggestedColumnNames =>
-      {for (final h in headers) h: columnNameFor(h)};
+  Map<String, String> get suggestedColumnNames => {for (final h in headers) h: columnNameFor(h)};
 }
 
 /// Converts a free-form header ("Prix unitaire (FCFA)") into a valid
 /// column name ("prix_unitaire_fcfa").
 String columnNameFor(String header) {
   const accents = {
-    'à': 'a', 'â': 'a', 'ä': 'a', 'á': 'a', 'ç': 'c', 'é': 'e', 'è': 'e',
-    'ê': 'e', 'ë': 'e', 'î': 'i', 'ï': 'i', 'í': 'i', 'ô': 'o', 'ö': 'o',
-    'ó': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ú': 'u', 'ÿ': 'y', 'ñ': 'n',
-    'œ': 'oe', 'æ': 'ae',
+    'à': 'a',
+    'â': 'a',
+    'ä': 'a',
+    'á': 'a',
+    'ç': 'c',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'î': 'i',
+    'ï': 'i',
+    'í': 'i',
+    'ô': 'o',
+    'ö': 'o',
+    'ó': 'o',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ú': 'u',
+    'ÿ': 'y',
+    'ñ': 'n',
+    'œ': 'oe',
+    'æ': 'ae',
   };
   var s = header.toLowerCase().split('').map((c) => accents[c] ?? c).join();
   s = s.replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
@@ -280,17 +308,17 @@ class ImportReport {
   bool get success => !rolledBack || dryRun;
 
   Map<String, Object?> toJson() => {
-        'totalRows': totalRows,
-        'inserted': inserted,
-        'updated': updated,
-        'skippedDuplicates': skippedDuplicates,
-        'invalid': invalid,
-        'dryRun': dryRun,
-        'rolledBack': rolledBack,
-        'tableCreated': tableCreated,
-        'durationMs': duration.inMilliseconds,
-        'errors': [for (final e in errors.take(1000)) e.toJson()],
-      };
+    'totalRows': totalRows,
+    'inserted': inserted,
+    'updated': updated,
+    'skippedDuplicates': skippedDuplicates,
+    'invalid': invalid,
+    'dryRun': dryRun,
+    'rolledBack': rolledBack,
+    'tableCreated': tableCreated,
+    'durationMs': duration.inMilliseconds,
+    'errors': [for (final e in errors.take(1000)) e.toJson()],
+  };
 }
 
 class _Rollback implements Exception {}
@@ -299,8 +327,12 @@ class _Rollback implements Exception {}
 class ImportEngine {
   static const maxReportedErrors = 1000;
 
-  static ImportPreview preview(ImportSource source,
-      {String? sheet, int sampleSize = 50, bool hasHeaderRow = true}) {
+  static ImportPreview preview(
+    ImportSource source, {
+    String? sheet,
+    int sampleSize = 50,
+    bool hasHeaderRow = true,
+  }) {
     final it = source.rows(sheet: sheet).iterator;
     List<String> headers;
     final sample = <List<Object?>>[];
@@ -324,7 +356,7 @@ class ImportEngine {
     }
     final types = <String, FieldType>{
       for (var i = 0; i < headers.length; i++)
-        headers[i]: inferType([for (final r in sample) i < r.length ? r[i] : null])
+        headers[i]: inferType([for (final r in sample) i < r.length ? r[i] : null]),
     };
     return ImportPreview(headers, sample, types, source.sheets, sample.length);
   }
@@ -352,25 +384,49 @@ class ImportEngine {
     bool all(bool Function(Object) f) => v.every((x) => f(x!));
     final intRe = RegExp(r'^[+-]?\d{1,18}$');
     final decRe = RegExp(r'^[+-]?\d+([.,]\d+)?$');
-    if (all((x) => x is bool || const {'true', 'false', 'oui', 'non', 'yes', 'no', 'vrai', 'faux'}
-        .contains('$x'.trim().toLowerCase()))) {
+    if (all(
+      (x) =>
+          x is bool ||
+          const {
+            'true',
+            'false',
+            'oui',
+            'non',
+            'yes',
+            'no',
+            'vrai',
+            'faux',
+          }.contains('$x'.trim().toLowerCase()),
+    )) {
       return FieldType.boolean;
     }
-    if (all((x) => x is int || (x is String && intRe.hasMatch(x.trim()) && !x.trim().startsWith('0') || x == '0'))) {
+    if (all(
+      (x) =>
+          x is int ||
+          (x is String && intRe.hasMatch(x.trim()) && !x.trim().startsWith('0') || x == '0'),
+    )) {
       return FieldType.integer;
     }
     bool leadingZero(String t) => RegExp(r'^[+-]?0\d').hasMatch(t);
-    if (all((x) => x is num ||
-        (x is String &&
-            decRe.hasMatch(x.trim().replaceAll(' ', '')) &&
-            !leadingZero(x.trim())))) {
+    if (all(
+      (x) =>
+          x is num ||
+          (x is String && decRe.hasMatch(x.trim().replaceAll(' ', '')) && !leadingZero(x.trim())),
+    )) {
       return FieldType.decimal;
     }
-    if (all((x) => x is DateTime && x.hour == 0 && x.minute == 0 && x.second == 0 ||
-        x is String && RegExp(r'^(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})$').hasMatch(x.trim()))) {
+    if (all(
+      (x) =>
+          x is DateTime && x.hour == 0 && x.minute == 0 && x.second == 0 ||
+          x is String && RegExp(r'^(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})$').hasMatch(x.trim()),
+    )) {
       return FieldType.date;
     }
-    if (all((x) => x is DateTime || x is String && RegExp(r'^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}').hasMatch(x.trim()))) {
+    if (all(
+      (x) =>
+          x is DateTime ||
+          x is String && RegExp(r'^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}').hasMatch(x.trim()),
+    )) {
       return FieldType.datetime;
     }
     return FieldType.text;
@@ -417,8 +473,7 @@ class ImportEngine {
     return report;
   }
 
-  static void _run(AnatechDatabase db, ImportSource source, ImportPlan plan,
-      ImportReport report) {
+  static void _run(AnatechDatabase db, ImportSource source, ImportPlan plan, ImportReport report) {
     final it = source.rows(sheet: plan.sheet).iterator;
     if (!it.moveNext()) return;
     var line = 1;
@@ -435,21 +490,35 @@ class ImportEngine {
     for (final e in plan.mapping.entries) {
       final i = headers.indexOf(e.value);
       if (i < 0) {
-        throw AnatechException(AnatechErrorCode.invalidArgument,
-            'Source column "${e.value}" not found in file');
+        throw AnatechException(
+          AnatechErrorCode.invalidArgument,
+          'Source column "${e.value}" not found in file',
+        );
       }
       index[e.key] = i;
     }
     if (plan.createTable && !db.hasTable(plan.table)) {
-      db.createTable(TableDef(plan.table, columns: [
-        for (final col in plan.mapping.keys)
-          ColumnDef(col, plan.columnTypes[col] ?? FieldType.text,
-              scale: plan.decimalScale[col] ?? 2)
-      ], indexes: [
-        if (plan.keyColumns.isNotEmpty)
-          IndexDef('import_key', plan.keyColumns,
-              unique: plan.duplicateMode != DuplicateMode.insertAll)
-      ]));
+      db.createTable(
+        TableDef(
+          plan.table,
+          columns: [
+            for (final col in plan.mapping.keys)
+              ColumnDef(
+                col,
+                plan.columnTypes[col] ?? FieldType.text,
+                scale: plan.decimalScale[col] ?? 2,
+              ),
+          ],
+          indexes: [
+            if (plan.keyColumns.isNotEmpty)
+              IndexDef(
+                'import_key',
+                plan.keyColumns,
+                unique: plan.duplicateMode != DuplicateMode.insertAll,
+              ),
+          ],
+        ),
+      );
       report.tableCreated = true;
     }
     final def = db.table(plan.table);
@@ -485,8 +554,10 @@ class ImportEngine {
         final key = jsonEncode(keyValues.map((v) => '$v').toList());
         if (!seenKeys.add(key)) {
           if (plan.duplicateMode == DuplicateMode.fail) {
-            throw AnatechException(AnatechErrorCode.validationFailed,
-                'Duplicate key in file at line $line');
+            throw AnatechException(
+              AnatechErrorCode.validationFailed,
+              'Duplicate key in file at line $line',
+            );
           }
           if (plan.duplicateMode == DuplicateMode.skip) {
             report.skippedDuplicates++;
@@ -496,10 +567,9 @@ class ImportEngine {
         if (plan.duplicateMode != DuplicateMode.insertAll) {
           try {
             final found = db.query(
-                plan.table,
-                Query(where: [
-                  for (final k in plan.keyColumns) Filter.eq(k, values[k])
-                ], limit: 1));
+              plan.table,
+              Query(where: [for (final k in plan.keyColumns) Filter.eq(k, values[k])], limit: 1),
+            );
             if (found.records.isNotEmpty) existingId = found.records.first.id;
           } on AnatechException catch (e) {
             _error(report, line, e);
@@ -513,8 +583,10 @@ class ImportEngine {
             report.skippedDuplicates++;
             return;
           case DuplicateMode.fail:
-            throw AnatechException(AnatechErrorCode.validationFailed,
-                'Line $line duplicates an existing record');
+            throw AnatechException(
+              AnatechErrorCode.validationFailed,
+              'Line $line duplicates an existing record',
+            );
           case DuplicateMode.update:
           case DuplicateMode.insertAll:
             break;
@@ -538,8 +610,7 @@ class ImportEngine {
     if (firstData != null) handle(firstData);
     while (it.moveNext()) {
       handle(it.current);
-      if (plan.errorMode == ErrorMode.abortAll &&
-          report.errors.length >= maxReportedErrors) {
+      if (plan.errorMode == ErrorMode.abortAll && report.errors.length >= maxReportedErrors) {
         break;
       }
     }

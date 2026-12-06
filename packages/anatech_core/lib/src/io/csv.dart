@@ -37,7 +37,9 @@ class Csv {
 
   /// Parses a whole CSV text into rows.
   static List<List<String>> parse(String text, {String? delimiter}) {
-    final p = CsvParser(delimiter ?? detectDelimiter(text.substring(0, text.length.clamp(0, 8192))));
+    final p = CsvParser(
+      delimiter ?? detectDelimiter(text.substring(0, text.length.clamp(0, 8192))),
+    );
     final rows = <List<String>>[];
     p.add(text, rows.add);
     p.close(rows.add);
@@ -75,17 +77,16 @@ class Csv {
   static String _field(Object? v, String d, bool protectFormulas) {
     if (v == null) return '';
     final s = v is String ? v : '$v';
-    final needs = s.contains(d) ||
+    final needs =
+        s.contains(d) ||
         s.contains('"') ||
         s.contains('\n') ||
         s.contains('\r') ||
         s.startsWith(' ') ||
         s.endsWith(' ');
     // Neutralise spreadsheet formula injection (=, +, -, @ at start).
-    final safe = (protectFormulas &&
-            s.isNotEmpty &&
-            '=+-@'.contains(s[0]) &&
-            double.tryParse(s) == null)
+    final safe =
+        (protectFormulas && s.isNotEmpty && '=+-@'.contains(s[0]) && double.tryParse(s) == null)
         ? "'$s"
         : s;
     return needs || safe != s ? '"${safe.replaceAll('"', '""')}"' : safe;
@@ -93,18 +94,24 @@ class Csv {
 
   /// [protectFormulas] prefixes text starting with = + - @ with an
   /// apostrophe (OWASP "CSV injection") so spreadsheets do not execute it.
-  static String encodeRow(List<Object?> row,
-          {String delimiter = ',', bool protectFormulas = true}) =>
-      row.map((v) => _field(v, delimiter, protectFormulas)).join(delimiter);
+  static String encodeRow(
+    List<Object?> row, {
+    String delimiter = ',',
+    bool protectFormulas = true,
+  }) => row.map((v) => _field(v, delimiter, protectFormulas)).join(delimiter);
 
   /// Writes rows to [sink] with CRLF line endings (RFC 4180) and a UTF-8 BOM
   /// so that Excel detects the encoding.
-  static void write(IOSink sink, Iterable<List<Object?>> rows,
-      {String delimiter = ',', bool bom = true, bool protectFormulas = true}) {
+  static void write(
+    StringSink sink,
+    Iterable<List<Object?>> rows, {
+    String delimiter = ',',
+    bool bom = true,
+    bool protectFormulas = true,
+  }) {
     if (bom) sink.write('\uFEFF');
     for (final r in rows) {
-      sink.write(encodeRow(r,
-          delimiter: delimiter, protectFormulas: protectFormulas));
+      sink.write(encodeRow(r, delimiter: delimiter, protectFormulas: protectFormulas));
       sink.write('\r\n');
     }
   }
@@ -179,8 +186,7 @@ class CsvParser {
       _inQuotes = false;
     }
     if (_inQuotes) {
-      throw AnatechException(
-          AnatechErrorCode.formatError, 'CSV ends inside a quoted field');
+      throw AnatechException(AnatechErrorCode.formatError, 'CSV ends inside a quoted field');
     }
     if (_field.isNotEmpty || _row.isNotEmpty || _fieldStarted) _endRow(emit);
   }

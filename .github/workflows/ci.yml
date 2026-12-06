@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**', 'release/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned: the version the project was developed and tested with.
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  quality:
+    name: Format, analyze, tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Linux libraries (secure storage, GTK for the Linux build)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev libgtk-3-dev ninja-build clang cmake pkg-config
+      - name: Python openpyxl (XLSX interoperability tests)
+        run: pip install openpyxl==3.1.5
+      - run: flutter pub get
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed packages examples tools apps/anatech_studio/lib/main.dart apps/anatech_studio/lib/state.dart apps/anatech_studio/lib/ui apps/anatech_studio/test
+      - name: Analyze core, SDK, examples
+        run: |
+          dart analyze --fatal-infos packages/anatech_core
+          dart analyze --fatal-infos packages/anatech_sdk
+          dart analyze --fatal-infos examples
+      - name: Analyze Studio
+        working-directory: apps/anatech_studio
+        run: flutter analyze
+      - name: Core tests
+        working-directory: packages/anatech_core
+        run: dart test --reporter expanded
+      - name: SDK tests
+        working-directory: packages/anatech_sdk
+        run: dart test --reporter expanded
+      - name: Examples tests
+        working-directory: examples
+        run: dart test --reporter expanded
+      - name: Studio widget tests
+        working-directory: apps/anatech_studio
+        run: flutter test
+      - name: Benchmarks (measured, reported as artifact)
+        working-directory: packages/anatech_core
+        run: dart run benchmark/benchmark.dart --rows 50000 --out ../../benchmark-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmark-results.json
+
+  dependencies:
+    name: Dependency report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Outdated dependencies
+        run: flutter pub outdated --no-dev-dependencies | tee dependency-report.txt
+      - name: Known vulnerabilities (OSV)
+        run: |
+          curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.0.2/osv-scanner_linux_amd64
+          chmod +x osv-scanner
+          ./osv-scanner scan source --lockfile=pubspec.lock | tee -a dependency-report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-report
+          path: dependency-report.txt
+
+  android:
+    name: Android APK
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build APK
+        working-directory: apps/anatech_studio
+        env:
+          LICENSE_KEY: ${{ vars.ANATECH_LICENSE_PUBLIC_KEY }}
+        run: flutter build apk --release --dart-define=ANATECH_LICENSE_PUBLIC_KEY=$LICENSE_KEY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anatech-studio-android
+          path: apps/anatech_studio/build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    name: Windows desktop
+    needs: quality
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build Windows
+        working-directory: apps/anatech_studio
+        shell: bash
+        env:
+          LICENSE_KEY: ${{ vars.ANATECH_LICENSE_PUBLIC_KEY }}
+        run: flutter build windows --release --dart-define=ANATECH_LICENSE_PUBLIC_KEY=$LICENSE_KEY
+      - name: Core tests on Windows (file locking, paths)
+        working-directory: packages/anatech_core
+        run: dart test
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path apps/anatech_studio/build/windows/x64/runner/Release/* -DestinationPath anatech-studio-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anatech-studio-windows
+          path: anatech-studio-windows-x64.zip
+
+  linux:
+    name: Linux desktop
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev libgtk-3-dev ninja-build clang cmake pkg-config
+      - run: flutter pub get
+      - name: Build Linux
+        working-directory: apps/anatech_studio
+        run: flutter build linux --release
+      - run: tar -czf anatech-studio-linux-x64.tar.gz -C apps/anatech_studio/build/linux/x64/release/bundle .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anatech-studio-linux
+          path: anatech-studio-linux-x64.tar.gz

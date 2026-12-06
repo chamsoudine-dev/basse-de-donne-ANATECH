@@ -8,6 +8,7 @@ import 'package:xml/xml_events.dart';
 
 import '../engine/types.dart';
 import '../errors.dart';
+import '../util/zip_writer.dart';
 
 /// Minimal, dependency-light XLSX (Office Open XML SpreadsheetML) support.
 ///
@@ -36,8 +37,7 @@ class XlsxReader {
       rethrow;
     } on Object catch (e) {
       input.closeSync();
-      throw AnatechException(
-          AnatechErrorCode.formatError, 'Not a valid .xlsx file', cause: e);
+      throw AnatechException(AnatechErrorCode.formatError, 'Not a valid .xlsx file', cause: e);
     }
   }
 
@@ -57,20 +57,17 @@ class XlsxReader {
     return utf8.decode(f.readBytes()!, allowMalformed: true);
   }
 
-  String? _textOpt(String name) =>
-      _archive.findFile(name) == null ? null : _text(name);
+  String? _textOpt(String name) => _archive.findFile(name) == null ? null : _text(name);
 
   void _loadWorkbook() {
     final wb = XmlDocument.parse(_text('xl/workbook.xml'));
     final rels = XmlDocument.parse(_text('xl/_rels/workbook.xml.rels'));
     final targets = <String, String>{
       for (final r in rels.findAllElements('Relationship'))
-        r.getAttribute('Id')!: r.getAttribute('Target')!
+        r.getAttribute('Id')!: r.getAttribute('Target')!,
     };
     for (final s in wb.findAllElements('sheet')) {
-      final rid = s.attributes
-          .firstWhere((a) => a.name.local == 'id')
-          .value;
+      final rid = s.attributes.firstWhere((a) => a.name.local == 'id').value;
       var t = targets[rid]!;
       t = t.startsWith('/') ? t.substring(1) : 'xl/$t';
       sheets.add(XlsxSheetInfo(s.getAttribute('name')!, p.posix.normalize(t)));
@@ -78,11 +75,13 @@ class XlsxReader {
     final ss = _textOpt('xl/sharedStrings.xml');
     if (ss != null) {
       for (final si in XmlDocument.parse(ss).findAllElements('si')) {
-        _shared.add(si
-            .findAllElements('t')
-            .where((t) => t.parentElement?.name.local != 'rPh')
-            .map((t) => t.innerText)
-            .join());
+        _shared.add(
+          si
+              .findAllElements('t')
+              .where((t) => t.parentElement?.name.local != 'rPh')
+              .map((t) => t.innerText)
+              .join(),
+        );
       }
     }
     final st = _textOpt('xl/styles.xml');
@@ -93,8 +92,7 @@ class XlsxReader {
         final code = (nf.getAttribute('formatCode') ?? '')
             .replaceAll(RegExp(r'"[^"]*"|\[[^\]]*\]'), '')
             .toLowerCase();
-        if (RegExp(r'[dy]|(^|[^a-z])m{1,4}([^a-z]|$)').hasMatch(code) &&
-            !code.contains('0.0')) {
+        if (RegExp(r'[dy]|(^|[^a-z])m{1,4}([^a-z]|$)').hasMatch(code) && !code.contains('0.0')) {
           customDate.add(int.parse(nf.getAttribute('numFmtId')!));
         }
       }
@@ -132,9 +130,11 @@ class XlsxReader {
     if (sheets.isEmpty) return;
     final sheet = sheetName == null
         ? sheets.first
-        : sheets.firstWhere((s) => s.name == sheetName,
-            orElse: () => throw AnatechException(
-                AnatechErrorCode.notFound, 'Sheet "$sheetName" not found'));
+        : sheets.firstWhere(
+            (s) => s.name == sheetName,
+            orElse: () =>
+                throw AnatechException(AnatechErrorCode.notFound, 'Sheet "$sheetName" not found'),
+          );
     final xml = _text(sheet.path);
     List<Object?>? row;
     var rowIndex = -1;
@@ -167,7 +167,8 @@ class XlsxReader {
             col = r == null ? col + 1 : columnIndex(r.value);
             type = ev.attributes.where((a) => a.localName == 't').firstOrNull?.value;
             style = int.tryParse(
-                ev.attributes.where((a) => a.localName == 's').firstOrNull?.value ?? '');
+              ev.attributes.where((a) => a.localName == 's').firstOrNull?.value ?? '',
+            );
             value.clear();
             if (ev.isSelfClosing) _put(row!, col, null);
           case 'v':
@@ -224,9 +225,7 @@ class XlsxReader {
     final n = num.tryParse(raw);
     if (n == null) return raw;
     if (style != null && _dateStyles.contains(style)) return excelSerialToDate(n);
-    return n is double && n == n.truncateToDouble() && n.abs() < 9007199254740992
-        ? n.toInt()
-        : n;
+    return n is double && n == n.truncateToDouble() && n.abs() < 9007199254740992 ? n.toInt() : n;
   }
 }
 
@@ -238,18 +237,33 @@ class XlsxWriter {
   final String path;
   final Directory _tmp;
   final List<String> _sheetNames = [];
-  IOSink? _sink;
+  RandomAccessFile? _sink;
+  final StringBuffer _buf = StringBuffer();
   int _row = 0;
 
-  static final _invalidXml =
-      RegExp('[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]');
+  void _write(String s) {
+    _buf.write(s);
+    if (_buf.length > (1 << 20)) _flush();
+  }
 
-  static String esc(String s) => s
-      .replaceAll(_invalidXml, '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;');
+  void _flush() {
+    if (_buf.isEmpty) return;
+    _sink!.writeFromSync(utf8.encode(_buf.toString()));
+    _buf.clear();
+  }
+
+  static final _invalidXml = RegExp('[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]');
+
+  static final _needsEscape = RegExp('[&<>"\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]');
+
+  static String esc(String s) => !_needsEscape.hasMatch(s)
+      ? s
+      : s
+            .replaceAll(_invalidXml, '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
 
   static String sanitizeSheetName(String name, Iterable<String> taken) {
     var n = name.replaceAll(RegExp(r'[\[\]:*?/\\]'), '_').trim();
@@ -282,18 +296,22 @@ class XlsxWriter {
     _endSheet();
     final n = sanitizeSheetName(name, _sheetNames);
     _sheetNames.add(n);
-    _sink = File(p.join(_tmp.path, 'sheet${_sheetNames.length}.xml')).openWrite();
-    _sink!.write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" '
-        'activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>');
+    _sink = File(
+      p.join(_tmp.path, 'sheet${_sheetNames.length}.xml'),
+    ).openSync(mode: FileMode.write);
+    _write(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" '
+      'activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>',
+    );
     _row = 0;
   }
 
   /// Writes a row. Values: String, num, bool, DateTime, or null.
   void addRow(List<Object?> values, {bool header = false}) {
-    final s = _sink;
-    if (s == null) throw StateError('beginSheet first');
+    if (_sink == null) throw StateError('beginSheet first');
+    final s = _buf;
     _row++;
     s.write('<row r="$_row">');
     for (var i = 0; i < values.length; i++) {
@@ -301,14 +319,15 @@ class XlsxWriter {
       if (v == null) continue;
       final ref = '${columnName(i)}$_row';
       if (header) {
-        s.write('<c r="$ref" t="inlineStr" s="3"><is><t xml:space="preserve">${esc('$v')}</t></is></c>');
+        s.write(
+          '<c r="$ref" t="inlineStr" s="3"><is><t xml:space="preserve">${esc('$v')}</t></is></c>',
+        );
       } else if (v is bool) {
         s.write('<c r="$ref" t="b"><v>${v ? 1 : 0}</v></c>');
       } else if (v is num) {
         if (v.isFinite) s.write('<c r="$ref"><v>$v</v></c>');
       } else if (v is DateTime) {
-        final serial =
-            v.toUtc().difference(DateTime.utc(1899, 12, 30)).inMilliseconds / 86400000;
+        final serial = v.toUtc().difference(DateTime.utc(1899, 12, 30)).inMilliseconds / 86400000;
         final isDate = v.hour == 0 && v.minute == 0 && v.second == 0 && v.millisecond == 0;
         s.write('<c r="$ref" s="${isDate ? 1 : 2}"><v>$serial</v></c>');
       } else {
@@ -316,79 +335,93 @@ class XlsxWriter {
       }
     }
     s.write('</row>');
+    if (s.length > (1 << 20)) _flush();
   }
 
   void _endSheet() {
     final s = _sink;
     if (s == null) return;
-    s.write('</sheetData></worksheet>');
-    // IOSink close is async; we flush synchronously by closing via a sync
-    // rewrite below in close().
-    _pendingClose.add(s.close());
+    _write('</sheetData></worksheet>');
+    _flush();
+    s.closeSync();
     _sink = null;
   }
 
-  final List<Future<void>> _pendingClose = [];
-
   Future<void> close() async {
     _endSheet();
-    await Future.wait(_pendingClose);
     if (_sheetNames.isEmpty) {
       beginSheet('Sheet1');
       _endSheet();
-      await Future.wait(_pendingClose);
     }
-    final enc = ZipFileEncoder()..create(path);
+    final enc = ZipStreamWriter(path, zip64: false);
+    var ok = false;
     try {
-      void addText(String name, String text) =>
-          enc.addArchiveFile(ArchiveFile.bytes(name, utf8.encode(text)));
+      void addText(String name, String text) => enc.addString(name, text);
       final n = _sheetNames.length;
-      addText('[Content_Types].xml',
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-          '<Default Extension="xml" ContentType="application/xml"/>'
-          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-          '${List.generate(n, (i) => '<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join()}'
-          '</Types>');
-      addText('_rels/.rels',
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
-          '</Relationships>');
-      addText('xl/workbook.xml',
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
-          '${List.generate(n, (i) => '<sheet name="${esc(_sheetNames[i])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>').join()}'
-          '</sheets></workbook>');
-      addText('xl/_rels/workbook.xml.rels',
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-          '${List.generate(n, (i) => '<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>').join()}'
-          '<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
-          '</Relationships>');
-      addText('xl/styles.xml',
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-          '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss"/></numFmts>'
-          '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
-          '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
-          '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-          '<cellXfs count="4">'
-          '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-          '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
-          '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
-          '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-          '</cellXfs></styleSheet>');
+      addText(
+        '[Content_Types].xml',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            '${List.generate(n, (i) => '<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join()}'
+            '</Types>',
+      );
+      addText(
+        '_rels/.rels',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            '</Relationships>',
+      );
+      addText(
+        'xl/workbook.xml',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+            '${List.generate(n, (i) => '<sheet name="${esc(_sheetNames[i])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>').join()}'
+            '</sheets></workbook>',
+      );
+      addText(
+        'xl/_rels/workbook.xml.rels',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '${List.generate(n, (i) => '<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>').join()}'
+            '<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            '</Relationships>',
+      );
+      addText(
+        'xl/styles.xml',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss"/></numFmts>'
+            '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+            '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+            '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+            '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            '<cellXfs count="4">'
+            '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+            '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+            '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+            '</cellXfs></styleSheet>',
+      );
       for (var i = 0; i < n; i++) {
-        enc.addFileSync(File(p.join(_tmp.path, 'sheet${i + 1}.xml')),
-            'xl/worksheets/sheet${i + 1}.xml');
+        enc.addFile(
+          'xl/worksheets/sheet${i + 1}.xml',
+          File(p.join(_tmp.path, 'sheet${i + 1}.xml')),
+        );
       }
+      enc.close();
+      ok = true;
     } finally {
-      enc.closeSync();
+      if (!ok) {
+        enc.abort();
+        final f = File(path);
+        if (f.existsSync()) f.deleteSync();
+      }
       _tmp.deleteSync(recursive: true);
     }
   }

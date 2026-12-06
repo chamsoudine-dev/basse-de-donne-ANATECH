@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
+  material_ui: ^1.12.0
   anatech_sdk:
     path: ../../packages/anatech_sdk
   file_picker: ^13.5.0

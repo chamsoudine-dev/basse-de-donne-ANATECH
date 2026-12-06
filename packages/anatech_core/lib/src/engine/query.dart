@@ -20,8 +20,7 @@ enum FilterOp {
 class Filter {
   const Filter(this.field, this.op, [this.value]);
   const Filter.eq(this.field, this.value) : op = FilterOp.eq;
-  const Filter.contains(this.field, String this.value)
-      : op = FilterOp.contains;
+  const Filter.contains(this.field, String this.value) : op = FilterOp.contains;
 
   final String field;
   final FilterOp op;
@@ -29,8 +28,7 @@ class Filter {
 
   Map<String, Object?> toJson() => {'field': field, 'op': op.name, 'value': value};
   factory Filter.fromJson(Map<String, Object?> j) =>
-      Filter(j['field'] as String, FilterOp.values.byName(j['op'] as String),
-          j['value']);
+      Filter(j['field'] as String, FilterOp.values.byName(j['op'] as String), j['value']);
 }
 
 class Sort {
@@ -66,12 +64,13 @@ class Query {
   static const maxLimit = 100000;
 
   Query copyWith({int? limit, int? offset, bool? withTotal}) => Query(
-      where: where,
-      search: search,
-      orderBy: orderBy,
-      limit: limit ?? this.limit,
-      offset: offset ?? this.offset,
-      withTotal: withTotal ?? this.withTotal);
+    where: where,
+    search: search,
+    orderBy: orderBy,
+    limit: limit ?? this.limit,
+    offset: offset ?? this.offset,
+    withTotal: withTotal ?? this.withTotal,
+  );
 
   void check() {
     if (limit < 0 || limit > maxLimit) {
@@ -103,12 +102,12 @@ class Record {
   Object? operator [](String column) => values[column];
 
   Map<String, Object?> toJson() => {
-        '_id': id,
-        '_version': version,
-        '_created_at': createdAt,
-        '_updated_at': updatedAt,
-        ...values,
-      };
+    '_id': id,
+    '_version': version,
+    '_created_at': createdAt,
+    '_updated_at': updatedAt,
+    ...values,
+  };
 
   @override
   String toString() => 'Record($id v$version $values)';
