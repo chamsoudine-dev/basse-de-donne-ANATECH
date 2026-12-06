@@ -159,19 +159,26 @@ Future<void> main(List<String> argv) async {
                 for (final h in pv.headers)
                   if (!h.startsWith('_')) columnNameFor(h): h,
               };
-        final r = ImportEngine.run(
-          c.db,
-          ImportSource.open(args[2]),
-          ImportPlan(
-            table: table,
-            mapping: mapping,
-            createTable: !exists,
-            columnTypes: {
-              for (final e in mapping.entries) e.key: pv.suggestedTypes[e.value] ?? FieldType.text,
-            },
-          ),
-        );
-        c.close();
+        final src2 = ImportSource.open(args[2]);
+        final ImportReport r;
+        try {
+          r = ImportEngine.run(
+            c.db,
+            src2,
+            ImportPlan(
+              table: table,
+              mapping: mapping,
+              createTable: !exists,
+              columnTypes: {
+                for (final e in mapping.entries)
+                  e.key: pv.suggestedTypes[e.value] ?? FieldType.text,
+              },
+            ),
+          );
+        } finally {
+          src2.close();
+          c.close();
+        }
         stdout.writeln(const JsonEncoder.withIndent('  ').convert(r.toJson()));
         exit(r.errors.isEmpty ? 0 : 1);
       case 'sql':

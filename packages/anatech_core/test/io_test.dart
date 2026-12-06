@@ -15,6 +15,14 @@ bool get _hasPython {
   }
 }
 
+/// Opens an import source closed after the test (Windows cannot delete an
+/// open file).
+ImportSource _open(String path) {
+  final s = ImportSource.open(path);
+  addTearDown(s.close);
+  return s;
+}
+
 void main() {
   group('CSV', () {
     test('RFC 4180: quotes, embedded delimiters and newlines, CRLF', () {
@@ -151,7 +159,7 @@ wb.save(sys.argv[1])
     }
 
     test('preview infers types and column names', () {
-      final src = ImportSource.open(
+      final src = _open(
         csvFile(
           'Nom;Prix unitaire;Quantité;Actif;Date achat;Téléphone\n'
           'Riz;1 500,50;3;oui;05/03/2024;0701020304\n'
@@ -179,7 +187,7 @@ wb.save(sys.argv[1])
         keyColumns: ['sku'],
         duplicateMode: DuplicateMode.skip,
       );
-      final r1 = ImportEngine.run(c.db, ImportSource.open(f1), plan);
+      final r1 = ImportEngine.run(c.db, _open(f1), plan);
       expect(r1.success, isTrue);
       expect(r1.tableCreated, isTrue);
       expect(r1.inserted, 2);
@@ -187,7 +195,7 @@ wb.save(sys.argv[1])
       final f2 = csvFile('sku,label,price\nA,Riz premium,1700\nC,Sucre,900\n');
       final r2 = ImportEngine.run(
         c.db,
-        ImportSource.open(f2),
+        _open(f2),
         ImportPlan(
           table: 'products',
           mapping: {'sku': 'sku', 'label': 'label', 'price': 'price'},
@@ -207,11 +215,7 @@ wb.save(sys.argv[1])
         TableDef('t', columns: const [ColumnDef('n', FieldType.integer, required: true)]),
       );
       final f = csvFile('n\n1\n2\nabc\n4\n\n6\n');
-      final r = ImportEngine.run(
-        c.db,
-        ImportSource.open(f),
-        ImportPlan(table: 't', mapping: {'n': 'n'}),
-      );
+      final r = ImportEngine.run(c.db, _open(f), ImportPlan(table: 't', mapping: {'n': 'n'}));
       expect(r.rolledBack, isTrue);
       expect(r.errors.single.row, 4);
       expect(r.errors.single.column, 'n');
@@ -231,7 +235,7 @@ wb.save(sys.argv[1])
       final f = csvFile('n,code\n1,a\nx,b\n3,a\n4,d\n');
       final r = ImportEngine.run(
         c.db,
-        ImportSource.open(f),
+        _open(f),
         ImportPlan(
           table: 't',
           mapping: {'n': 'n', 'code': 'code'},
@@ -248,7 +252,7 @@ wb.save(sys.argv[1])
       final f = csvFile('a\n1\n2\n');
       final r = ImportEngine.run(
         c.db,
-        ImportSource.open(f),
+        _open(f),
         ImportPlan(table: 'x', mapping: {'a': 'a'}, createTable: true, dryRun: true),
       );
       expect(r.inserted, 2);
@@ -269,7 +273,7 @@ wb.save(sys.argv[1])
       );
       final r = ImportEngine.run(
         c.db,
-        ImportSource.open(j),
+        _open(j),
         ImportPlan(
           table: 'people',
           mapping: {'name': 'name', 'age': 'age', 'tags': 'tags'},
@@ -287,7 +291,7 @@ wb.save(sys.argv[1])
       await w.close();
       final r2 = ImportEngine.run(
         c.db,
-        ImportSource.open(x),
+        _open(x),
         ImportPlan(
           table: 'pay',
           mapping: {'when_': 'when', 'amount': 'amount'},
@@ -308,7 +312,7 @@ wb.save(sys.argv[1])
       }
       final r = ImportEngine.run(
         c.db,
-        ImportSource.open(csvFile(b.toString())),
+        _open(csvFile(b.toString())),
         ImportPlan(
           table: 'big',
           mapping: {'sku': 'sku', 'qty': 'qty'},
