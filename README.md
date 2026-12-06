@@ -14,9 +14,10 @@ est optionnelle.
 ## État réel (v0.9.0, 6 décembre 2026)
 
 * Tests automatisés : **105 tests passent** (87 moteur, 8 SDK, 3 exemples, 7 Studio),
-  localement et sur GitHub Actions.
-* Compilé par la CI : **Linux** ✔, **Android APK** et **Windows** : voir le dernier run
-  dans l'onglet *Actions* (état reporté dans [docs/reports/FINAL_REPORT.md](docs/reports/FINAL_REPORT.md)).
+  localement et sur GitHub Actions (Linux) ; moteur : 86 + 1 ignoré sous Windows.
+* Compilé par la CI : **Android APK** ✔, **Windows x64** ✔ (tests du moteur aussi sous
+  Windows), **Linux** ✔ — [run 47712484546](https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546) ; détails dans
+  [docs/reports/FINAL_REPORT.md](docs/reports/FINAL_REPORT.md).
 * **Jamais testé sur un téléphone ou un PC Windows réel.** Les binaires ne sont pas signés
   pour la distribution.
 * Performances **mesurées** : [docs/PERFORMANCE.md](docs/PERFORMANCE.md).

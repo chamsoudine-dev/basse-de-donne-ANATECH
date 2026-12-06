@@ -1,8 +1,5 @@
 # Rapport final — ANATECH DATABASE v0.9.0
 
-> **Brouillon en cours** : les sections marquées en MAJUSCULES (résultats CI, liens) sont
-> complétées quand le run CI en cours est terminé.
-
 Date : 6 décembre 2026. Branche : `claude/wizardly-knuth-a0aidk`.
 Dépôt : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH (le nom demandé,
 « anatech-database », n'a pas été créé : le travail est dans le dépôt existant ;
@@ -27,7 +24,7 @@ ou des services externes.
 | Performances mesurées et documentées | ✔ conteneur Linux + runner CI ; **pas sur téléphone/PC Windows** |
 | Licences Community/Developer/Business, expiration non bloquante | ✔ fait, testé ; prix = proposition |
 | Modèle de menaces, registre des risques | ✔ |
-| CI : format, analyse, tests, builds Android/Windows, dépendances, artefacts | voir §3 |
+| CI : format, analyse, tests, builds Android/Windows, dépendances, artefacts | ✔ run 47712484546 vert |
 | Documentation obligatoire | ✔ (16 documents + ADR + juridique) |
 | Release publique | ✘ non créée (action externe non autorisée explicitement) |
 
@@ -35,10 +32,15 @@ ou des services externes.
 
 | Suite | Local (Linux) | CI Linux | CI Windows |
 |---|---|---|---|
-| anatech_core | 87 / 87 | CI_CORE_LINUX | CI_CORE_WIN |
-| anatech_sdk | 8 / 8 | CI_SDK | — |
-| examples | 3 / 3 | CI_EX | — |
-| Studio (widget) | 7 / 7 | CI_STUDIO | — |
+| anatech_core | 87 / 87 | 87 / 87 | 86 / 87 (1 ignoré : openpyxl absent du runner Windows) |
+| anatech_sdk | 8 / 8 | 8 / 8 | non exécuté |
+| examples | 3 / 3 | 3 / 3 | non exécuté |
+| Studio (widget) | 7 / 7 | 7 / 7 | non exécuté |
+
+Run de référence : [47712484546](https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546) (commit `e4c04b5`), entièrement vert.
+Les runs précédents ont révélé sous Windows 4 échecs, tous corrigés (ordre d'insertion
+dans une même milliseconde ; fichiers laissés ouverts dans les tests et la CLI ; fins de
+ligne CRLF).
 
 Aucun test désactivé. Scénarios d'échec couverts : coupure pendant la création, base et
 manifeste corrompus, archive altérée, mauvaise clé, mauvais mot de passe, fichier exécutable
@@ -47,7 +49,16 @@ expirée, verrou concurrent.
 
 ## 3. Plateformes réellement compilées (CI GitHub Actions)
 
-CI_PLATFORMS
+| Plateforme | Résultat CI | Artefact | Essai sur appareil réel |
+|---|---|---|---|
+| Android (APK release, arm/arm64/x64) | ✔ compilé | `anatech-studio-android` (31,3 Mo) | **non** |
+| Windows x64 | ✔ compilé + tests du moteur | `anatech-studio-windows` (15,0 Mo) | **non** |
+| Linux x64 | ✔ compilé + tous les tests | `anatech-studio-linux` (12,6 Mo) | non |
+| iOS / macOS | non visé | — | — |
+
+L'APK est signé avec la clé de débogage (aucun keystore de l'éditeur configuré) ; l'exécutable
+Windows n'est pas signé. Analyse des dépendances : 111 paquets, aucune vulnérabilité connue
+(OSV), dépendances directes à jour.
 
 ## 4. Performances mesurées
 
@@ -71,6 +82,8 @@ modifications/s. **Aucune mesure sur téléphone ni PC Windows.**
 
 * Fichiers joints non chiffrés dans le conteneur (R10).
 * Clé perdue = données perdues, par conception (R07).
+* Tests du SDK, des exemples et de Studio non exécutés sous Windows ni Android (seul le
+  moteur l'est sous Windows).
 * Builds jamais essayés sur appareil réel ; performances mobiles inconnues (R06, R09).
 * Synchro LAN protégée seulement par le code d'appairage ; pas de relais Internet (R15, R04).
 * Pas d'audit de sécurité externe.
@@ -94,7 +107,15 @@ Registre complet : [RISK_REGISTER.md](../RISK_REGISTER.md).
 
 ## 8. Liens réels
 
-LINKS
+* Dépôt et branche : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/tree/claude/wizardly-knuth-a0aidk
+* Run CI vert : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546
+* Artefacts (connexion GitHub requise, conservés 90 jours) :
+  * Android : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546/artifacts/16013873344
+  * Windows : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546/artifacts/16014134929
+  * Linux : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546/artifacts/16014521913
+  * Banc d'essai : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546/artifacts/16014432263
+  * Rapport de dépendances : https://github.com/chamsoudine-dev/basse-de-donne-ANATECH/actions/runs/47712484546/artifacts/16013484444
+* Aucune release GitHub n'a été publiée.
 
 ## 9. Installation
 
