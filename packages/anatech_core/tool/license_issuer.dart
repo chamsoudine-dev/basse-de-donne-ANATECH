@@ -15,11 +15,13 @@ import 'package:path/path.dart' as p;
 
 Never _usage([String? msg]) {
   if (msg != null) stderr.writeln('Error: $msg\n');
-  stderr.writeln('Usage:\n'
-      '  genkey <directory>\n'
-      '  sign --key <private.key> --id <ID> --edition developer|business --licensee <name> '
-      '[--days N] [--devices N] [--device ID]... --out <file>\n'
-      '  verify --pub <public.b64> <license file> [--device ID]');
+  stderr.writeln(
+    'Usage:\n'
+    '  genkey <directory>\n'
+    '  sign --key <private.key> --id <ID> --edition developer|business --licensee <name> '
+    '[--days N] [--devices N] [--device ID]... --out <file>\n'
+    '  verify --pub <public.b64> <license file> [--device ID]',
+  );
   exit(64);
 }
 
@@ -56,7 +58,8 @@ Future<void> main(List<String> args) async {
       stdout.writeln('Public key (build with --dart-define=ANATECH_LICENSE_PUBLIC_KEY=...):\n$pub');
     case 'sign':
       final keyPath = one('key') ?? _usage('--key required');
-      final edition = Edition.values.where((e) => e.name == one('edition')).firstOrNull ??
+      final edition =
+          Edition.values.where((e) => e.name == one('edition')).firstOrNull ??
           _usage('--edition developer|business required');
       if (edition == Edition.community) _usage('community needs no license');
       final out = one('out') ?? _usage('--out required');
@@ -74,12 +77,16 @@ Future<void> main(List<String> args) async {
       File(out).writeAsStringSync(lic.encode());
       stdout.writeln('License ${lic.licenseId} (${lic.edition.name}) written to $out');
     case 'verify':
-      final pub = base64Decode(File(one('pub') ?? _usage('--pub required')).readAsStringSync().trim());
+      final pub = base64Decode(
+        File(one('pub') ?? _usage('--pub required')).readAsStringSync().trim(),
+      );
       if (positional.isEmpty) _usage('license file required');
       final lic = License.decode(File(positional.first).readAsStringSync());
       final e = await LicenseVerifier(pub).evaluate(lic, deviceId: one('device') ?? '');
-      stdout.writeln('status: ${e.status.name}, edition: ${e.edition.name}, '
-          'features: ${e.features.map((f) => f.name).join(', ')}');
+      stdout.writeln(
+        'status: ${e.status.name}, edition: ${e.edition.name}, '
+        'features: ${e.features.map((f) => f.name).join(', ')}',
+      );
       exit(e.status == LicenseStatus.valid ? 0 : 1);
     default:
       _usage();

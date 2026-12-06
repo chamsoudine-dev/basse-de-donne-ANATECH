@@ -69,14 +69,16 @@ Future<void> main(List<String> argv) async {
         final c = open(args[1]);
         final info = c.info();
         final st = c.db.stats();
-        stdout.writeln(const JsonEncoder.withIndent('  ').convert({
-          'path': info.path,
-          'manifest': info.manifest.toJson(),
-          'databaseBytes': info.databaseBytes,
-          'mediaBytes': info.mediaBytes,
-          'files': st.fileCount,
-          'tables': {for (final t in st.tables) t.name: t.rows},
-        }));
+        stdout.writeln(
+          const JsonEncoder.withIndent('  ').convert({
+            'path': info.path,
+            'manifest': info.manifest.toJson(),
+            'databaseBytes': info.databaseBytes,
+            'mediaBytes': info.mediaBytes,
+            'files': st.fileCount,
+            'tables': {for (final t in st.tables) t.name: t.rows},
+          }),
+        );
         c.close();
       case 'check':
         need(2);
@@ -102,16 +104,21 @@ Future<void> main(List<String> argv) async {
       case 'backup':
         need(3);
         final c = open(args[1]);
-        final r = BackupEngine.createBackup(c, args[2],
-            options: BackupOptions(includeMedia: o['no-media'] != 'true', password: password));
+        final r = BackupEngine.createBackup(
+          c,
+          args[2],
+          options: BackupOptions(includeMedia: o['no-media'] != 'true', password: password),
+        );
         c.close();
         stdout.writeln('${r.path} (${r.bytes} bytes, verified: ${r.verified})');
       case 'verify-backup':
         need(2);
         final v = BackupEngine.verifyPack(args[1], password: password);
-        stdout.writeln(v.ok
-            ? 'OK: ${v.info!.containerName}, ${v.info!.createdAt}, ${v.info!.rows} rows'
-            : 'INVALID:\n${v.problems.join('\n')}');
+        stdout.writeln(
+          v.ok
+              ? 'OK: ${v.info!.containerName}, ${v.info!.createdAt}, ${v.info!.rows} rows'
+              : 'INVALID:\n${v.problems.join('\n')}',
+        );
         exit(v.ok ? 0 : 1);
       case 'restore':
         need(3);
