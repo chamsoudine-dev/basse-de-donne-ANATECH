@@ -1,0 +1,19 @@
+name: anatech_workspace
+publish_to: none
+environment:
+  sdk: ^3.10.0
+workspace:
+  - packages/anatech_core
+  - packages/anatech_sdk
+  - apps/anatech_studio
+  - examples
+
+dev_dependencies:
+  lints: ^6.0.0
+
+hooks:
+  user_defines:
+    sqlite3:
+      # SQLite3 Multiple Ciphers: drop-in SQLite build with optional
+      # SQLCipher-compatible encryption (MIT license). See docs/adr/0002.
+      source: sqlite3mc

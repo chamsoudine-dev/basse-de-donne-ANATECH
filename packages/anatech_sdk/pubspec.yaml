@@ -1,0 +1,16 @@
+name: anatech_sdk
+description: ANATECH SDK - public, typed, asynchronous API to embed ANATECH DATABASE in applications.
+version: 0.9.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  anatech_core:
+    path: ../anatech_core
+  path: ^1.9.1
+
+dev_dependencies:
+  test: ^1.26.0
+  lints: ^6.0.0

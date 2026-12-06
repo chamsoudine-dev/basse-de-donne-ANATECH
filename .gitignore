@@ -1,0 +1,28 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+pubspec_overrides.yaml
+*.iml
+.idea/
+.vscode/
+coverage/
+# Never version customer data, backups, keys or secrets
+*.afdb/
+*.afdbpack
+*.afsync
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+.env
+.env.*
+secrets/
+license_private*.json
+**/test_output/

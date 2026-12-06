@@ -1,0 +1,13 @@
+name: anatech_examples
+description: Integration examples for ANATECH SDK (shop, real estate, HR).
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.10.0
+dependencies:
+  anatech_sdk:
+    path: ../packages/anatech_sdk
+  path: ^1.9.1
+dev_dependencies:
+  test: ^1.26.0
+  lints: ^6.0.0
