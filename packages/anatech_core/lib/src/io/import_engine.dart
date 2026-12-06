@@ -468,7 +468,10 @@ class ImportEngine {
       final values = <String, Object?>{};
       for (final e in index.entries) {
         var v = e.value < raw.length ? raw[e.value] : null;
-        if (v is String) v = v.trim();
+        if (v is String) {
+          v = v.trim();
+          if (v == '') v = null; // empty cell = no value
+        }
         final col = def.requireColumn(e.key);
         if (v is DateTime && col.type == FieldType.text) v = formatDateTime(v);
         if (v is DateTime && col.type == FieldType.date) {

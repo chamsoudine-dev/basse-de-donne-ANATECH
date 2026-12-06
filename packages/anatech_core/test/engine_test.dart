@@ -304,4 +304,15 @@ void main() {
       expect(c.db.checkIntegrity().ok, isFalse);
     });
   });
+
+  test('required text rejects blank strings; optional text keeps them', () {
+    final c = newContainer();
+    c.db.createTable(TableDef('t', columns: const [
+      ColumnDef('code', FieldType.text, required: true),
+      ColumnDef('note', FieldType.text),
+    ]));
+    expect(() => c.db.insert('t', {'code': '   '}), throwsCode(AnatechErrorCode.validationFailed));
+    final r = c.db.insert('t', {'code': 'A', 'note': ''});
+    expect(r['note'], '');
+  });
 }

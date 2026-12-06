@@ -855,7 +855,9 @@ class AnatechDatabase {
   }
 
   Object? _validateValue(ColumnDef col, Object? value, {bool lenient = false}) {
-    if (value is String && value.isEmpty && col.type != FieldType.text) {
+    if (value is String &&
+        (col.type != FieldType.text ? value.isEmpty : col.required && value.trim().isEmpty)) {
+      // Blank values are "no value": a required text column cannot be blank.
       value = null;
     }
     if (value == null) {
