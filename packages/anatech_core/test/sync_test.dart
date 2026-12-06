@@ -256,4 +256,23 @@ void main() {
     expect(() => b.receive(Hlc(10 + const Duration(days: 2).inMilliseconds, 0, 'a')),
         throwsCode(AnatechErrorCode.sync));
   });
+
+  test('LAN sync over HTTP, encrypted with pairing code', () async {
+    late String pid;
+    final f = Fleet.create(seed: (db) {
+      pid = db.insert('products', {'sku': 'P', 'label': 'x', 'price': '1', 'stock': 10}).id;
+    });
+    f.db('A').update('products', pid, {'stock': 7});
+    f.db('B').update('products', pid, {'stock': 12});
+    final server = await LanSyncServer.start(f.s['B']!,
+        port: 0, address: InternetAddress.loopbackIPv4);
+    addTearDown(server.stop);
+    await expectLater(
+        LanSyncClient.sync(f.s['A']!, '127.0.0.1', server.port, 'WRONGCODE0'),
+        throwsCode(AnatechErrorCode.wrongKey));
+    final r = await LanSyncClient.sync(f.s['A']!, '127.0.0.1', server.port, server.pairingCode);
+    expect(r.applied, 1);
+    expect(f.db('A').get('products', pid)!['stock'], 9);
+    expect(f.db('B').get('products', pid)!['stock'], 9);
+  });
 }
