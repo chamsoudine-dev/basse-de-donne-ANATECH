@@ -28,6 +28,8 @@ export 'src/container/container.dart';
 export 'src/media/file_manager.dart';
 export 'src/media/mime.dart' show mimeFromName, categoryOf;
 export 'src/cache/lru_cache.dart';
+export 'src/backup/backup_engine.dart';
+export 'src/backup/pack_io.dart' show PackKind, detectPackKind;
 export 'src/sync/hlc.dart';
 export 'src/util/ids.dart';
 export 'src/util/identifiers.dart' show Identifiers;
