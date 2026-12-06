@@ -153,4 +153,12 @@ void main() {
     expect(h.length, 2);
     expect(h.every((b) => b.exists), isTrue);
   });
+
+  test('async backup (isolate) produces a verified, restorable pack', () async {
+    final res = await BackupEngine.createBackupAsync(c, p.join(work.path, 'bka'),
+        options: const BackupOptions(password: 'pw'));
+    expect(res.verified, isTrue);
+    expect(BackupEngine.verifyPack(res.path, password: 'pw').ok, isTrue);
+    expect(BackupEngine.history(c).single.encrypted, isTrue);
+  });
 }

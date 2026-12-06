@@ -10,6 +10,7 @@ dependencies:
   anatech_core:
     path: ../anatech_core
   path: ^1.9.1
+  cryptography: ^2.9.0
 
 dev_dependencies:
   test: ^1.26.0

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
@@ -127,6 +128,29 @@ class PackInfo {
   }
 }
 
+/// Everything needed to build a pack without an open database.
+class PackJob {
+  PackJob({
+    required this.target,
+    required this.tmpDir,
+    required this.snapshot,
+    required this.containerPath,
+    required this.containerId,
+    required this.containerName,
+    required this.containerEncrypted,
+    required this.includeMedia,
+    required this.password,
+    required this.note,
+    required this.verify,
+    required this.tables,
+    required this.rows,
+  });
+  final String target, tmpDir, snapshot, containerPath, containerId, containerName;
+  final bool containerEncrypted, includeMedia, verify;
+  final String? password, note;
+  final int tables, rows;
+}
+
 class BackupResult {
   BackupResult(this.id, this.path, this.info, this.bytes, this.sha256,
       this.verified, this.encrypted);
@@ -205,17 +229,76 @@ class BackupEngine {
   /// SQLite file is never copied blindly.
   static BackupResult createBackup(AfdbContainer c, String destination,
       {BackupOptions options = const BackupOptions()}) {
+    final job = _prepare(c, destination, options);
+    try {
+      return _record(c, job, buildPack(job), options);
+    } finally {
+      _cleanup(job);
+    }
+  }
+
+  /// Same as [createBackup], but compression/encryption/verification run in a
+  /// background isolate so a user interface stays responsive. Only the
+  /// consistent snapshot (`VACUUM INTO`) runs on the calling isolate.
+  static Future<BackupResult> createBackupAsync(AfdbContainer c, String destination,
+      {BackupOptions options = const BackupOptions()}) async {
+    final job = _prepare(c, destination, options);
+    try {
+      final out = await Isolate.run(() => buildPack(job));
+      return _record(c, job, out, options);
+    } finally {
+      _cleanup(job);
+    }
+  }
+
+  static PackJob _prepare(AfdbContainer c, String destination, BackupOptions options) {
     final target = _resolveTarget(c, destination);
     final tmpDir = Directory(p.join(c.dir('tmp'), 'backup-${newRandomId()}'))
       ..createSync(recursive: true);
-    final partial = '$target.partial';
     try {
-      final snap = p.join(tmpDir.path, 'database.db');
       _ensureSpace(c, options.includeMedia, p.dirname(target));
+      final snap = p.join(tmpDir.path, 'database.db');
       c.db.raw.execute('VACUUM INTO ?', [snap]);
       final stats = c.db.stats();
-      final writer = (options.password?.isNotEmpty ?? false)
-          ? VaultPackWriter(partial, options.password!)
+      return PackJob(
+        target: target,
+        tmpDir: tmpDir.path,
+        snapshot: snap,
+        containerPath: c.path,
+        containerId: c.id,
+        containerName: c.name,
+        containerEncrypted: c.manifest.encrypted,
+        includeMedia: options.includeMedia,
+        password: options.password,
+        note: options.note,
+        verify: options.verify,
+        tables: stats.tables.length,
+        rows: stats.totalRows,
+      );
+    } on FileSystemException catch (e) {
+      tmpDir.deleteSync(recursive: true);
+      throw ioError('Backup failed', e);
+    } catch (_) {
+      tmpDir.deleteSync(recursive: true);
+      rethrow;
+    }
+  }
+
+  static void _cleanup(PackJob job) {
+    final partial = File('${job.target}.partial');
+    if (partial.existsSync()) partial.deleteSync();
+    final t = Directory(job.tmpDir);
+    if (t.existsSync()) t.deleteSync(recursive: true);
+  }
+
+  /// Builds, flushes, verifies and moves the pack into place. Pure function
+  /// of [job] (no open database): safe to run in another isolate.
+  static ({String path, int size, String sha256, bool verified, String infoJson})
+      buildPack(PackJob job) {
+    final partial = '${job.target}.partial';
+    try {
+      final writer = (job.password?.isNotEmpty ?? false)
+          ? VaultPackWriter(partial, job.password!)
           : ZipPackWriter(partial);
       final entries = <PackEntry>[];
       void add(String entry, File f, {bool compress = true}) {
@@ -223,11 +306,12 @@ class BackupEngine {
         entries.add(PackEntry(entry, f.lengthSync(), h));
       }
 
+      late PackInfo info;
       try {
-        add('database.db', File(snap));
-        add('manifest.json', File(p.join(c.path, Manifest.fileName)));
-        if (options.includeMedia) {
-          final media = Directory(c.dir('media'));
+        add('database.db', File(job.snapshot));
+        add('manifest.json', File(p.join(job.containerPath, Manifest.fileName)));
+        if (job.includeMedia) {
+          final media = Directory(p.join(job.containerPath, 'media'));
           if (media.existsSync()) {
             final files = media
                 .listSync(recursive: true, followLinks: false)
@@ -235,23 +319,23 @@ class BackupEngine {
                 .toList()
               ..sort((a, b) => a.path.compareTo(b.path));
             for (final f in files) {
-              final rel = p.relative(f.path, from: c.path).replaceAll(r'\', '/');
+              final rel = p.relative(f.path, from: job.containerPath).replaceAll(r'\', '/');
               add(rel, f, compress: false);
             }
           }
         }
-        final info = PackInfo(
+        info = PackInfo(
           createdAt: nowIso(),
-          containerId: c.id,
-          containerName: c.name,
-          containerEncrypted: c.manifest.encrypted,
-          includeMedia: options.includeMedia,
+          containerId: job.containerId,
+          containerName: job.containerName,
+          containerEncrypted: job.containerEncrypted,
+          includeMedia: job.includeMedia,
           entries: entries,
           engineVersion: anatechEngineVersion,
           engineSchemaVersion: MetaSchema.currentVersion,
-          note: options.note,
-          tables: stats.tables.length,
-          rows: stats.totalRows,
+          note: job.note,
+          tables: job.tables,
+          rows: job.rows,
         );
         writer.addBytes('pack.json',
             utf8.encode(const JsonEncoder.withIndent(' ').convert(info.toJson())));
@@ -263,41 +347,48 @@ class BackupEngine {
       raf.flushSync();
       raf.closeSync();
       var verified = false;
-      if (options.verify) {
-        final v = verifyPack(partial, password: options.password);
+      if (job.verify) {
+        final v = verifyPack(partial, password: job.password);
         if (!v.ok) {
           throw AnatechException(AnatechErrorCode.corrupted,
               'Backup verification failed: ${v.problems.join('; ')}');
         }
         verified = true;
       }
-      File(partial).renameSync(target);
-      final size = File(target).lengthSync();
-      final digest = sha256FileSync(target);
-      final id = newId();
-      final info = readPackInfo(target, password: options.password);
-      c.db.transaction(() {
-        c.db.raw.execute(
-            'INSERT INTO _anatech_backups(id, created_at, path, size, sha256, include_media, encrypted, verified, note) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              id, info.createdAt, target, size, digest,
-              options.includeMedia ? 1 : 0,
-              options.password != null ? 1 : 0,
-              verified ? 1 : 0,
-              options.note
-            ]);
-        c.db.audit('backup.create', target,
-            {'size': size, 'media': options.includeMedia, 'verified': verified});
-      });
-      return BackupResult(id, target, info, size, digest, verified,
-          options.password != null);
+      File(partial).renameSync(job.target);
+      return (
+        path: job.target,
+        size: File(job.target).lengthSync(),
+        sha256: sha256FileSync(job.target),
+        verified: verified,
+        infoJson: jsonEncode(info.toJson()),
+      );
     } on FileSystemException catch (e) {
       throw ioError('Backup failed', e);
-    } finally {
-      if (File(partial).existsSync()) File(partial).deleteSync();
-      if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
     }
+  }
+
+  static BackupResult _record(AfdbContainer c, PackJob job,
+      ({String path, int size, String sha256, bool verified, String infoJson}) out,
+      BackupOptions options) {
+    final info = PackInfo.fromJson((jsonDecode(out.infoJson) as Map).cast());
+    final id = newId();
+    c.db.transaction(() {
+      c.db.raw.execute(
+          'INSERT INTO _anatech_backups(id, created_at, path, size, sha256, include_media, encrypted, verified, note) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            id, info.createdAt, out.path, out.size, out.sha256,
+            options.includeMedia ? 1 : 0,
+            (options.password?.isNotEmpty ?? false) ? 1 : 0,
+            out.verified ? 1 : 0,
+            options.note
+          ]);
+      c.db.audit('backup.create', out.path,
+          {'size': out.size, 'media': options.includeMedia, 'verified': out.verified});
+    });
+    return BackupResult(id, out.path, info, out.size, out.sha256, out.verified,
+        options.password?.isNotEmpty ?? false);
   }
 
   static String _resolveTarget(AfdbContainer c, String destination) {
