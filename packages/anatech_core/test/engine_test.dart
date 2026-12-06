@@ -257,6 +257,21 @@ void main() {
       expect(p.id, isNotEmpty);
     });
 
+    test('regression: schema changes inside a rolled-back transaction vanish', () {
+      try {
+        db.transaction(() {
+          db.createTable(TableDef('temp', columns: const [ColumnDef('a', FieldType.text)]));
+          db.addColumn('customers', const ColumnDef('extra', FieldType.text));
+          throw StateError('cancel');
+        });
+      } on StateError {
+        // expected
+      }
+      expect(db.hasTable('temp'), isFalse);
+      expect(db.table('customers').column('extra'), isNull);
+      db.createTable(TableDef('temp', columns: const [ColumnDef('a', FieldType.text)]));
+    });
+
     test('many-to-many junction', () {
       db.createTable(TableDef('tags', columns: const [ColumnDef('label', FieldType.text)]));
       final j = db.createManyToMany('products', 'tags');

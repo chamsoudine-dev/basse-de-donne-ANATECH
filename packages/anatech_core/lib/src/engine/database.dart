@@ -343,6 +343,7 @@ class AnatechDatabase {
         _touched.clear();
         if (!_db.autocommit) _db.execute('ROLLBACK');
         _cache.clear();
+        _loadCatalog(); // schema changes in the transaction are undone too
         if (e is sql.SqliteException) throw mapSqlite(e);
         rethrow;
       }
@@ -362,6 +363,7 @@ class AnatechDatabase {
         _db.execute('ROLLBACK TO $sp');
         _db.execute('RELEASE $sp');
         _cache.clear();
+        _loadCatalog();
         if (e is sql.SqliteException) throw mapSqlite(e);
         rethrow;
       }
@@ -489,7 +491,12 @@ class AnatechDatabase {
   /// already contains rows.
   TableDef addColumn(String tableName, ColumnDef column) {
     column.validateDefinition();
-    return _structural(() {
+    final simple = !column.unique &&
+        column.references == null &&
+        column.type != FieldType.fileRef &&
+        (!column.required || column.defaultValue != null);
+    final run = simple ? _write<TableDef> : _structural<TableDef>;
+    return run(() {
       final def = table(tableName);
       if (def.column(column.name) != null) {
         throw AnatechException(AnatechErrorCode.alreadyExists,
@@ -498,10 +505,6 @@ class AnatechDatabase {
       final next = def.copyWith(columns: [...def.columns, column]);
       next.validateDefinition();
       _checkReferences(next);
-      final simple = !column.unique &&
-          column.references == null &&
-          column.type != FieldType.fileRef &&
-          (!column.required || column.defaultValue != null);
       if (simple) {
         final ddl = next.createSql();
         final colLine = ddl
